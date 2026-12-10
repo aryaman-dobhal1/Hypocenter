@@ -7,12 +7,21 @@
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseCsv } from "./csv.ts";
+import { fixPlace as restorePlace } from "./place-fix.ts";
 import { encodeColumns, magTypeClass, regionOf, likelyFixedDepth, MAJOR_MAGNITUDE, type Row } from "../../src/lib/catalog/format.ts";
 import { FIRST_YEAR, MIN_MAGNITUDE, queryUrl } from "./fetch-catalog.ts";
 import { INDIA_BOX, iscUrl } from "./fetch-india.ts";
 
 const RAW = join(import.meta.dirname, "../../data/raw");
 const OUT = join(import.meta.dirname, "../../public/data/catalog");
+
+// "?" letters lost by ComCat, restored from GeoNames (see build-place-fixes.ts).
+let placesFixed = 0;
+function fixPlace(place: string) {
+  const fixed = restorePlace(place);
+  if (fixed !== place) placesFixed++;
+  return fixed;
+}
 
 const regions = new Map<string, number>();
 const regionId = (name: string) => {
@@ -29,19 +38,20 @@ function toRow(r: Record<string, string>): Row | null {
   const mag = Number(r.mag);
   if (!Number.isFinite(t) || !Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(mag)) return null;
   const depthError = r.depthError === "" ? null : Number(r.depthError);
+  const place = fixPlace(r.place);
   return {
     time: t,
     lat,
     lon,
     depth: Number.isFinite(depth) ? depth : 0,
     mag,
-    region: regionId(regionOf(r.place)),
+    region: regionId(regionOf(place)),
     magClass: magTypeClass(r.magType),
     reviewed: r.status === "reviewed",
     earthquake: r.type === "earthquake",
     fixedDepth: !Number.isFinite(depth) || likelyFixedDepth(depth, depthError),
     id: r.id,
-    place: r.place,
+    place,
     magType: r.magType,
   };
 }
@@ -184,6 +194,7 @@ const index = {
   majorCount: major.length,
   years,
   regions: [...regions.keys()],
+  placesRestored: { count: placesFixed, source: "GeoNames cities500 (CC BY 4.0), https://www.geonames.org/" },
   india: {
     source: "International Seismological Centre (ISC) On-line Bulletin",
     citation: "International Seismological Centre, On-line Bulletin, https://doi.org/10.31905/D808B830",
@@ -198,5 +209,5 @@ const index = {
   },
 };
 await writeFile(join(OUT, "index.json"), JSON.stringify(index));
-console.log(`total ${total} (ISC India ${indiaTotal}, duplicates dropped ${indiaDropped}, mirrored ${indiaMirrored}, unconfirmed ${indiaUnconfirmed.length}, no magnitude ${indiaNoMag}), major ${major.length}, regions ${regions.size}`);
+console.log(`total ${total} (ISC India ${indiaTotal}, duplicates dropped ${indiaDropped}, mirrored ${indiaMirrored}, unconfirmed ${indiaUnconfirmed.length}, no magnitude ${indiaNoMag}), major ${major.length}, regions ${regions.size}, place names restored ${placesFixed}`);
 for (const r of indiaUnconfirmed) console.log(`  unconfirmed ISC: ${new Date(r.time).toISOString()} M${r.mag} ${r.lat},${r.lon} ${r.place}`);

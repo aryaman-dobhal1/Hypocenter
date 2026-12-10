@@ -4,6 +4,7 @@
 // For every event: the USGS ComCat record (origin, magnitude, moment tensor, tectonic summary,
 // impact summary, reference links) and the NOAA NCEI Significant Earthquake record (deaths,
 // injuries, damage, tsunami link), plus the NCEI tsunami record when there is one.
+import { fixPlace } from "./place-fix.ts";
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { ARCHIVE } from "../../src/lib/archive/events.ts";
@@ -102,7 +103,7 @@ for (const e of ARCHIVE) {
     usgs: {
       id: hit.id,
       url: p.url,
-      title: p.title,
+      title: fixPlace(p.title),
       time: p.time,
       lat,
       lon,

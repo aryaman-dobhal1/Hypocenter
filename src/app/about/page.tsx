@@ -15,6 +15,7 @@ type Index = {
   minMagnitude: number;
   firstYear: number;
   years: { usgs: number }[];
+  placesRestored?: { count: number };
   india: { events: number; droppedAsDuplicates: number; droppedWithoutMagnitude: number; droppedAsMirrored: number; droppedAsUnconfirmed: number; confirmMagnitude: number; fetchedAt: string; box: { minlatitude: number; maxlatitude: number; minlongitude: number; maxlongitude: number } };
 };
 
@@ -49,6 +50,12 @@ export default async function AboutPage() {
         <p>
           Records are kept as published, including their magnitude type (Mw, mb, Ms and others are different scales and are labelled as such). Events at a common default depth (0, 10, 33 or 35 km) with no reported depth uncertainty are flagged on screen: the depth was most likely fixed by the locating agency rather than measured.
         </p>
+        {index.placesRestored && (
+          <p>
+            ComCat’s historical query service returns “?” in place of letters outside plain ASCII (“P?hala, Hawaii” for Pāhala). USGS takes these nearby-place names from{" "}
+            <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>, so Hypocenter restored {fmt(index.placesRestored.count)} of them by matching each name, its country and its stated distance from the epicentre against the GeoNames gazetteer (CC BY 4.0). A few dozen with no confident match are shown as USGS has them.
+          </p>
+        )}
       </Block>
 
       <Block title="Small earthquakes in and around India">
