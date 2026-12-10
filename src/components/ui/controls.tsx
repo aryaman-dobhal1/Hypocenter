@@ -43,9 +43,20 @@ export function Segmented<T extends string | number>({
   className?: string;
 }) {
   const id = useId();
+  const current = Math.max(0, options.findIndex((o) => o.value === value));
+  // ARIA radio group: one tab stop, arrow keys move the choice.
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    const to = e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : d ? (current + d + options.length) % options.length : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    onChange(options[to].value);
+    sound.toggle();
+    (e.currentTarget.children[to] as HTMLElement | undefined)?.focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex bg-black/25 p-0.5 shadow-[inset_0_0_0_1px_rgb(150_190_230/0.1)]", className)}>
-      {options.map((o) => {
+    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className={cn("flex bg-black/25 p-0.5 shadow-[inset_0_0_0_1px_rgb(150_190_230/0.1)]", className)}>
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
@@ -53,6 +64,7 @@ export function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={on}
+            tabIndex={i === current ? 0 : -1}
             title={o.title}
             onClick={() => {
               onChange(o.value);

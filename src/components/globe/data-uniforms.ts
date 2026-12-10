@@ -7,6 +7,7 @@ import { sectionPlaneNormal, toVec, EARTH_RADIUS_KM } from "@/lib/geo";
 import { CATALOG_START_DAY } from "@/lib/time";
 
 const MODE = { magnitude: 0, depth: 1, age: 2 } as const;
+const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 const STYLE = { points: 0, energy: 1, density: 2 } as const;
 
 /** Uniform objects shared by every event layer, so one update per frame reaches all of them. */
@@ -61,7 +62,8 @@ export function DataUniformDriver() {
     u.uStyle.value = s.mode === "history" || s.mode === "archive" ? STYLE[s.markerStyle] : 0;
     u.uPalette.value = s.palette === "colorblind" ? 1 : 0;
     u.uReveal.value = cinematic.reveal;
-    u.uTime.value = state.clock.elapsedTime;
+    // Reduced motion freezes the looping effects (great-event pulses, embers) where they stand.
+    if (!(reduceQuery?.matches || document.documentElement.dataset.motion === "reduce")) u.uTime.value = state.clock.elapsedTime;
 
     // Point size follows zoom: larger when the camera is closer.
     const dist = camera.position.length();

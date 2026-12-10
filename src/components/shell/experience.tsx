@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getCatalog, type Catalog } from "@/lib/catalog/catalog";
@@ -83,7 +84,8 @@ export function Experience({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <>
+    // Interface motion follows the same switch as the globe: the OS setting or the in-app one.
+    <MotionConfig reducedMotion={reduced ? "always" : "never"}>
       <a href="#panels" className="skip-link">
         Skip to controls
       </a>
@@ -95,6 +97,6 @@ export function Experience({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Tooltip catalog={catalog} />
-    </>
+    </MotionConfig>
   );
 }

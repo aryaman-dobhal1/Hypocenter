@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { animate, useReducedMotion } from "motion/react";
+import { animate, useReducedMotionConfig } from "motion/react";
 
-/** A number that counts to its new value instead of jumping. Screen readers get the final value only. */
 const INTEGER = (v: number) => Math.round(v).toLocaleString("en-US");
 
+/** A number that counts to its new value instead of jumping. Screen readers get the final value only. */
 export function AnimatedNumber({ value, format = INTEGER, className }: { value: number; format?: (v: number) => string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionConfig();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

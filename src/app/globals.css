@@ -17,7 +17,7 @@
 
   --white: #f2f6fb;
   --silver: #9eabbd;
-  --dim: #66748a;
+  --dim: #7f8ca1; /* 4.8:1 or better on every panel surface (WCAG AA for small text) */
 
   --cyan: #00d9ff;
   --orange: #ff6b35;

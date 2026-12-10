@@ -59,7 +59,7 @@ function Strip() {
       ctx.fillStyle = major ? "rgba(150,190,230,0.3)" : "rgba(150,190,230,0.09)";
       ctx.fillRect(Math.round(x), major ? 0 : h - 22, 1, major ? h - 14 : 6);
       if (major || (w > 900 && y % 5 === 0)) {
-        ctx.fillStyle = major ? "rgba(200,215,235,0.9)" : "rgba(102,116,138,0.8)";
+        ctx.fillStyle = major ? "rgba(200,215,235,0.9)" : "rgba(127,140,161,1)";
         ctx.fillText(String(y), x + 3, h - 3);
       }
     }

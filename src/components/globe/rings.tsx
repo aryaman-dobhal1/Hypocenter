@@ -40,7 +40,8 @@ void main() {
   gl_FragColor = vec4(vColor, a * uStrength);
 }`;
 
-const REDUCED = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+const reducedMotion = () => !!reduceQuery?.matches || document.documentElement.dataset.motion === "reduce";
 
 export type Ring = { lat: number; lon: number; size: number; color: [number, number, number]; phase: number };
 
@@ -83,7 +84,7 @@ export function Rings({ rings, period, strength }: { rings: Ring[]; period: numb
   );
   useFrame(() => {
     // With reduced motion the rings hold still, part-way out.
-    mat.uniforms.uNow.value = REDUCED ? 0.35 * period : performance.now() / 1000;
+    mat.uniforms.uNow.value = reducedMotion() ? 0.35 * period : performance.now() / 1000;
   });
   useEffect(() => () => geo.dispose(), [geo]);
   useEffect(() => () => mat.dispose(), [mat]);
