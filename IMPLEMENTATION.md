@@ -47,9 +47,9 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 | Sound design | Done | Synthesised Web Audio (off until the user enables it): ambient bed, UI ticks, magnitude-scaled pulses. Not sonified data. |
 | Accessibility | Partial | Reduced motion, colour-blind palette, keyboard timeline, labelled controls, 2D fallback without WebGL 2. Needs a full screen-reader and focus-order audit. |
 | Visualisation modes | Partial | Colour by magnitude, depth or age; three lighting modes; pillars. The brief's ten modes (heatmap, energy, density and others) are not all built. |
-| Comparison mode | Partial | Magnitude comparator only. Comparing two periods side by side is not built. |
-| Analytics (D3) | Partial | Aftershock chart and Gutenberg–Richter bars. No analytics dashboard yet. |
-| Camera tours and story mode | Not started | |
+| Comparison mode | Done | `/analytics` compares any two periods (rates, M6+/M7+, energy, mean depth, largest event, top regions) with links to each period on the globe; magnitude comparator on `/learn`. |
+| Analytics (D3) | Done | `/analytics`: yearly counts, M6+ and M7+ as small multiples, energy per year, depth histogram (log scale, fixed-depth bins flagged), period comparison. Aftershock and Gutenberg–Richter charts elsewhere. |
+| Camera tours and story mode | Done | Four guided tours (Ring of Fire, fifty years, India, slabs) with narrated steps, timed replays, cutaways and markers; keyboard controls; `?tour=<id>` links. |
 | Extras: replay, daily, discovery, quiz, detective, watchlist, sonification | Not started | Share links are done. |
 | End-to-end tests | Not started | Unit tests cover geo, seismology, the catalogue codec, feed validation and archive helpers (`npm test`). |
 

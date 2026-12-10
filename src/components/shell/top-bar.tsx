@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Time machine" },
   { href: "/live", label: "Live" },
   { href: "/archive", label: "Archive" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/learn", label: "Learn" },
 ];
 
@@ -185,7 +186,7 @@ export function TopBar() {
 export function MobileNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-obsidian/90 backdrop-blur-md md:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-obsidian/90 backdrop-blur-md md:hidden">
       {NAV.map((n) => {
         const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
         return (

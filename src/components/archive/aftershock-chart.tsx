@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useWidth } from "@/lib/hooks/use-width";
 import { scaleLinear, scaleLog } from "d3-scale";
 import type { Aftershock } from "@/lib/archive/data";
 import { DAY_MS, formatUtc } from "@/lib/time";
@@ -35,19 +36,6 @@ const TICKS: [number, string][] = [
 ];
 const H = 230;
 const M = { top: 14, right: 12, bottom: 30, left: 38 };
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [w, setW] = useState(480);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w] as const;
-}
 
 const afterLabel = (days: number) =>
   days < 1 / 24 ? `${Math.max(1, Math.round(days * 1440))} min after` : days < 2 ? `${Math.round(days * 24)} h after` : `${Math.round(days)} days after`;
