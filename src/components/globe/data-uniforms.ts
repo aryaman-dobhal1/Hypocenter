@@ -8,7 +8,9 @@ import { CATALOG_START_DAY } from "@/lib/time";
 
 const MODE = { magnitude: 0, depth: 1, age: 2 } as const;
 const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-const STYLE = { points: 0, energy: 1, density: 2 } as const;
+/** True when the OS or the in-app setting asks for reduced motion: looping effects hold still. */
+export const reducedMotion = () => !!reduceQuery?.matches || document.documentElement.dataset.motion === "reduce";
+const STYLE = { points: 0, energy: 1, density: 2, heat: 0 } as const;
 
 /** Uniform objects shared by every event layer, so one update per frame reaches all of them. */
 export const dataUniforms = {
@@ -63,7 +65,7 @@ export function DataUniformDriver() {
     u.uPalette.value = s.palette === "colorblind" ? 1 : 0;
     u.uReveal.value = cinematic.reveal;
     // Reduced motion freezes the looping effects (great-event pulses, embers) where they stand.
-    if (!(reduceQuery?.matches || document.documentElement.dataset.motion === "reduce")) u.uTime.value = state.clock.elapsedTime;
+    if (!reducedMotion()) u.uTime.value = state.clock.elapsedTime;
 
     // Point size follows zoom: larger when the camera is closer.
     const dist = camera.position.length();

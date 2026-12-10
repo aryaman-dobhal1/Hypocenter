@@ -5,8 +5,8 @@ import type { WatchPlace } from "@/lib/live/watchlist";
 import { dayOf, CATALOG_START_DAY } from "@/lib/time";
 
 export type ColorMode = "magnitude" | "depth" | "age";
-/** How catalogue events are drawn: sized by magnitude, sized by radiated energy, or as a density heatmap. */
-export type MarkerStyle = "points" | "energy" | "density";
+/** How catalogue events are drawn: sized by magnitude, sized by radiated energy, as a density glow, or as an energy heat surface. */
+export type MarkerStyle = "points" | "energy" | "density" | "heat";
 export type Palette = "standard" | "colorblind";
 export type Lighting = "cinematic" | "night" | "real";
 export type Selection = { kind: "catalog"; index: number } | { kind: "live"; id: string };
@@ -50,7 +50,7 @@ type State = {
   colorMode: ColorMode;
   markerStyle: MarkerStyle;
   palette: Palette;
-  layers: { plates: boolean; clouds: boolean; pillars: boolean; catalog: boolean };
+  layers: { plates: boolean; motion: boolean; clouds: boolean; pillars: boolean; catalog: boolean };
   lighting: Lighting;
   plate: string | null;
   placingSection: boolean;
@@ -84,6 +84,8 @@ type State = {
   hoverCatalog: number | null;
   /** Play M6+ events as notes while the time machine plays. */
   sonify: boolean;
+  /** Open Earthquake Detective case, or null. */
+  caseId: string | null;
 };
 
 type Actions = {
@@ -109,7 +111,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   colorMode: "magnitude",
   markerStyle: "points",
   palette: "standard",
-  layers: { plates: false, clouds: true, pillars: true, catalog: true },
+  layers: { plates: false, motion: false, clouds: true, pillars: true, catalog: true },
   lighting: "cinematic",
   plate: null,
   placingSection: false,
@@ -135,6 +137,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   hoverLive: null,
   hoverCatalog: null,
   sonify: false,
+  caseId: null,
 
   set: (p) => set(p),
   setFilter: (p) => set({ filter: { ...get().filter, ...p } }),
@@ -143,7 +146,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   select: (s) => set({ selected: s }),
   setMode: (mode) => {
     if (get().mode === mode) return;
-    set({ mode, selected: null, hovered: null, section: null, plate: null, focus: null, marker: null, placingSection: false, playing: false, story: null });
+    set({ mode, selected: null, hovered: null, section: null, plate: null, focus: null, marker: null, placingSection: false, playing: false, story: null, caseId: null });
   },
   window: () => {
     const { head, span } = get();

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDownToLine, ChevronDown, Crosshair, Route, RotateCcw, X } from "lucide-react";
 import { TourList } from "@/components/stories/story-player";
+import { HEAT_STOPS } from "@/lib/heat-grid";
 import { useStore, type ColorMode, type Lighting, type MarkerStyle } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
 import { Button, SectionTitle, Segmented, Toggle } from "@/components/ui/controls";
@@ -11,6 +12,8 @@ import { BOUNDARY_STYLE } from "@/components/globe/plates";
 import { HOME } from "@/components/globe/camera-rig";
 import { SearchBox } from "./search";
 import { OnThisDay } from "./on-this-day";
+import { Discover } from "./discover";
+import { DetectiveCases } from "@/components/detective/detective";
 import { cn } from "@/lib/cn";
 import { sound } from "@/lib/sound";
 
@@ -61,11 +64,11 @@ function Filters() {
       <div className="grid grid-cols-2 gap-3">
         <label className="text-[11px] text-dim">
           Minimum
-          <input type="range" className="slider w-full" style={fill(Math.max(2, f.minMag), 2, 8)} min={2} max={8} step={0.1} value={Math.max(2, f.minMag)} onChange={(e) => setFilter({ minMag: Number(e.target.value) })} />
+          <input type="range" className="slider w-full" style={fill(Math.max(2, f.minMag), 2, 8)} min={2} max={8} step={0.1} value={Math.max(2, f.minMag)} onChange={(e) => setFilter({ minMag: Number(e.target.value) })} aria-label="Minimum magnitude" aria-valuetext={`M${Math.max(2, f.minMag).toFixed(1)}`} />
         </label>
         <label className="text-[11px] text-dim">
           Maximum
-          <input type="range" className="slider w-full" style={fill(f.maxMag, 5, 10)} min={5} max={10} step={0.1} value={f.maxMag} onChange={(e) => setFilter({ maxMag: Number(e.target.value) })} />
+          <input type="range" className="slider w-full" style={fill(f.maxMag, 5, 10)} min={5} max={10} step={0.1} value={f.maxMag} onChange={(e) => setFilter({ maxMag: Number(e.target.value) })} aria-label="Maximum magnitude" aria-valuetext={f.maxMag >= 10 ? "No maximum" : `M${f.maxMag.toFixed(1)}`} />
         </label>
       </div>
 
@@ -83,11 +86,11 @@ function Filters() {
         <div className="mt-2 grid grid-cols-2 gap-3">
           <label className="text-[11px] text-dim">
             From <span className="num">{Math.max(0, f.minDepth)} km</span>
-            <input type="range" className="slider w-full" style={fill(Math.max(0, f.minDepth), 0, 700)} min={0} max={700} step={10} value={Math.max(0, f.minDepth)} onChange={(e) => setFilter({ minDepth: Number(e.target.value) === 0 ? -10 : Number(e.target.value) })} />
+            <input type="range" className="slider w-full" style={fill(Math.max(0, f.minDepth), 0, 700)} min={0} max={700} step={10} value={Math.max(0, f.minDepth)} onChange={(e) => setFilter({ minDepth: Number(e.target.value) === 0 ? -10 : Number(e.target.value) })} aria-label="Minimum depth" aria-valuetext={`${Math.max(0, f.minDepth)} km`} />
           </label>
           <label className="text-[11px] text-dim">
             To <span className="num">{f.maxDepth >= 1000 ? "700+" : f.maxDepth} km</span>
-            <input type="range" className="slider w-full" style={fill(Math.min(710, f.maxDepth), 10, 710)} min={10} max={710} step={10} value={Math.min(710, f.maxDepth)} onChange={(e) => setFilter({ maxDepth: Number(e.target.value) >= 710 ? 1000 : Number(e.target.value) })} />
+            <input type="range" className="slider w-full" style={fill(Math.min(710, f.maxDepth), 10, 710)} min={10} max={710} step={10} value={Math.min(710, f.maxDepth)} onChange={(e) => setFilter({ maxDepth: Number(e.target.value) >= 710 ? 1000 : Number(e.target.value) })} aria-label="Maximum depth" aria-valuetext={f.maxDepth >= 1000 ? "No maximum" : `${f.maxDepth} km`} />
           </label>
         </div>
       </div>
@@ -137,16 +140,20 @@ function ViewControls() {
           options={[
             { value: "points", label: "Points", title: "Size grows with magnitude" },
             { value: "energy", label: "Energy", title: "Size follows the energy each earthquake released" },
-            { value: "density", label: "Density", title: "A heatmap of where earthquakes cluster" },
+            { value: "density", label: "Density", title: "A glow showing where earthquakes cluster" },
+            { value: "heat", label: "Heat", title: "Radiated energy per half-degree cell" },
           ]}
         />
         {markerStyle !== "points" && (
           <p className="mt-2 text-[11px] leading-relaxed text-dim">
             {markerStyle === "energy"
               ? "Disc diameter grows tenfold for every two magnitude units (area ∝ energy^⅔, from log E = 1.5·M + 4.8). The largest earthquakes swamp everything else, as they do in the energy budget."
-              : "Every event adds a faint glow; brightness shows how many earthquakes overlap there, not how strong they were."}
+              : markerStyle === "density"
+                ? "Every event adds a faint glow; brightness shows how many earthquakes overlap there, not how strong they were."
+                : "Estimated radiated energy (log E = 1.5·M + 4.8) summed over each half-degree cell in the window, shown as the magnitude of one earthquake releasing the same total. A fainter halo (half a magnitude unit lower) marks the area around active cells."}
           </p>
         )}
+        {markerStyle === "heat" && <HeatLegend />}
       </div>
       <div>
         <SectionTitle>Lighting</SectionTitle>
@@ -165,6 +172,7 @@ function ViewControls() {
         <SectionTitle>Layers</SectionTitle>
         <Toggle label="India: all magnitudes" description="ISC Bulletin for the Indian region, down to about M2.5" checked={isc} onChange={() => setFilter({ isc: !isc })} />
         <Toggle label="Tectonic plates" description="PB2002 boundaries; click a plate for details" checked={layers.plates} onChange={() => toggleLayer("plates")} />
+        <Toggle label="Plate motion" description="PB2002 relative velocities as arrows; flowing dashes show direction" checked={layers.motion} onChange={() => toggleLayer("motion")} />
         <Toggle label="Major-event pillars" description="M6+ as columns, height by magnitude" checked={layers.pillars} onChange={() => toggleLayer("pillars")} />
         <Toggle label="Clouds" checked={layers.clouds} onChange={() => toggleLayer("clouds")} />
       </div>
@@ -215,11 +223,11 @@ function SectionControls() {
       <p className="text-xs leading-relaxed text-silver">{preset?.text ?? "A profile through the point you chose. Rotate it to cut across the trend of the earthquakes."}</p>
       <label className="block text-[11px] text-dim">
         Profile direction <span className="num text-silver">{Math.round(section.azimuth)}°</span>
-        <input type="range" className="slider w-full" min={0} max={359} value={section.azimuth} onChange={(e) => set({ section: { ...section, azimuth: Number(e.target.value) } })} />
+        <input type="range" className="slider w-full" min={0} max={359} value={section.azimuth} onChange={(e) => set({ section: { ...section, azimuth: Number(e.target.value) } })} aria-label="Profile direction" aria-valuetext={`${Math.round(section.azimuth)} degrees from north`} />
       </label>
       <label className="block text-[11px] text-dim">
         Slice thickness <span className="num text-silver">±{section.halfWidthKm} km</span>
-        <input type="range" className="slider w-full" min={25} max={600} step={25} value={section.halfWidthKm} onChange={(e) => set({ section: { ...section, halfWidthKm: Number(e.target.value) } })} />
+        <input type="range" className="slider w-full" min={25} max={600} step={25} value={section.halfWidthKm} onChange={(e) => set({ section: { ...section, halfWidthKm: Number(e.target.value) } })} aria-label="Slice thickness" aria-valuetext={`plus or minus ${section.halfWidthKm} km`} />
       </label>
       <div className="flex gap-2">
         <Button variant={placing ? "primary" : "outline"} className="flex-1 text-xs" onClick={() => set({ placingSection: !placing })}>
@@ -241,9 +249,24 @@ function SectionControls() {
   );
 }
 
+function HeatLegend() {
+  const css = HEAT_STOPS.map(([, [r, g, b]], i) => `rgb(${r} ${g} ${b}) ${(i / (HEAT_STOPS.length - 1)) * 100}%`).join(",");
+  return (
+    <div className="mt-2" aria-label="Heat colour scale: equivalent magnitude per cell from 4.5 to 8.5 and above">
+      <div className="h-1.5 w-full" style={{ background: `linear-gradient(to right, ${css})` }} />
+      <div className="num mt-1 flex justify-between text-[10px] text-dim">
+        {HEAT_STOPS.map(([m], i) => (
+          <span key={m}>{i === HEAT_STOPS.length - 1 ? `M${m}+` : `M${m}`}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Legend() {
   const colorMode = useStore((s) => s.colorMode);
   const plates = useStore((s) => s.layers.plates);
+  const motion = useStore((s) => s.layers.motion);
   const palette = useStore((s) => s.palette);
   const cb = palette === "colorblind";
   const stops =
@@ -287,6 +310,16 @@ export function Legend() {
           ))}
         </ul>
       )}
+      {motion && (
+        <p className="mt-3 flex gap-2 text-[11px] leading-relaxed text-silver">
+          <svg width="28" height="10" viewBox="0 0 28 10" className="mt-0.5 shrink-0" aria-hidden="true">
+            <path d="M1 5h11M12 5l-4-3M12 5l-4 3M27 5H16M16 5l4-3M16 5l4 3" stroke="#ffd2b8" strokeWidth="1.4" fill="none" />
+          </svg>
+          <span>
+            Plate motion: arrow pairs show how the two plates move relative to each other across a boundary (PB2002), each side at half the relative speed. Longer arrows are faster: 10 km of arrow per mm a year. Pairs meet at subduction zones, part at ridges and slide past at transforms.
+          </span>
+        </p>
+      )}
     </div>
   );
 }
@@ -320,6 +353,8 @@ export function LeftPanel() {
         <SearchBox />
         <Tours />
         <OnThisDay />
+        <Discover />
+        <DetectiveCases />
         <Filters />
         <div className="border-t border-line pt-4">
           <ViewControls />

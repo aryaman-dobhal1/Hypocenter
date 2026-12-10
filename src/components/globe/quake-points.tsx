@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useStore } from "@/state/store";
 import * as THREE from "three";
@@ -62,8 +62,12 @@ export function QuakePoints({ catalog }: { catalog: Catalog }) {
   }, [catalog, geometry]);
 
   // The density heatmap accumulates light; the other styles draw over each other.
+  const pointsRef = useRef<THREE.Points>(null);
   useFrame(() => {
-    const want = useStore.getState().markerStyle === "density" ? THREE.AdditiveBlending : THREE.NormalBlending;
+    const style = useStore.getState().markerStyle;
+    // The heat surface replaces the points.
+    if (pointsRef.current) pointsRef.current.visible = style !== "heat";
+    const want = style === "density" ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (material.blending !== want) {
       material.blending = want;
       material.needsUpdate = true;
@@ -73,5 +77,5 @@ export function QuakePoints({ catalog }: { catalog: Catalog }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
-  return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={5} />;
+  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} renderOrder={5} />;
 }

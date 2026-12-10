@@ -38,6 +38,16 @@ export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: numbe
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The point reached by travelling `km` along a great circle from (lat, lon) on bearing `azimuth` (degrees from north). */
+export function destination(lat: number, lon: number, azimuth: number, km: number): { lat: number; lon: number } {
+  const d = km / EARTH_RADIUS_KM;
+  const a = azimuth * D2R;
+  const p1 = lat * D2R;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(a));
+  const l2 = lon * D2R + Math.atan2(Math.sin(a) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return { lat: p2 * R2D, lon: ((((l2 * R2D + 180) % 360) + 360) % 360) - 180 };
+}
+
 /** Unit vectors pointing east and north at a surface point. */
 export function localFrame(lat: number, lon: number) {
   const p = toVec(lat, lon);

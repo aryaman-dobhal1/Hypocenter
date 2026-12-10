@@ -29,7 +29,7 @@ export function readShareParams(): { event: string | null; any: boolean } {
   const color = q.get("color");
   if (color === "depth" || color === "age" || color === "magnitude") patch.colorMode = color as ColorMode;
   const style = q.get("style");
-  if (style === "energy" || style === "density" || style === "points") patch.markerStyle = style;
+  if (style === "energy" || style === "density" || style === "points" || style === "heat") patch.markerStyle = style;
   const sec = q.get("section")?.split(",").map(Number);
   if (sec && sec.length === 3 && sec.every(Number.isFinite)) patch.section = { lat: sec[0], lon: sec[1], azimuth: sec[2], halfWidthKm: 150, label: "Shared section" };
   const tour = q.get("tour");

@@ -30,3 +30,19 @@ for (const path of ["/archive", "/archive/tohoku-2011", "/analytics", "/learn", 
     expect(await audit(page)).toEqual([]);
   });
 }
+
+test("Detective, Discover and heat legend have no WCAG A/AA violations", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/?style=heat");
+  await page.getByRole("complementary", { name: "Explore controls" }).waitFor();
+  await page.waitForFunction(() => document.querySelector("[role=status].sr-only")?.textContent === "Earthquake catalogue loaded.", null, { timeout: 180_000 });
+  await page.getByRole("button", { name: "Discover" }).click();
+  await page.getByRole("button", { name: "Show me something notable" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Detective cases" }).click();
+  await page.getByRole("button", { name: /The deepest earthquakes on Earth/ }).click();
+  const panel = page.getByRole("complementary", { name: /Detective case/ });
+  for (const action of ["Show only events deeper than 300 km", "Open the Tonga cross-section", "Show plates and motion"]) await panel.getByRole("button", { name: action }).click();
+  await panel.getByRole("group").getByRole("button").first().click();
+  await page.waitForTimeout(800);
+  expect(await audit(page)).toEqual([]);
+});

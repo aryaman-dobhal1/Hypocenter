@@ -32,7 +32,7 @@ The built data is committed, so this is only needed to refresh it.
 ```bash
 npm run data:catalog   # USGS ComCat, one request per year, then build the binary catalogue
 npm run data:india     # ISC Bulletin for the Indian region, then rebuild the catalogue
-npm run data:plates    # PB2002 plate boundaries
+npm run data:plates    # PB2002 plate boundaries and relative plate motion
 npm run data:archive   # USGS event details and NOAA NCEI records for the archive
 npm run data:textures  # Earth textures (needs the Solar System Scope 8k maps in data/raw/textures)
 ```

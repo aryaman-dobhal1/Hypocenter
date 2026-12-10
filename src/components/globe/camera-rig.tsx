@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CameraControls } from "@react-three/drei";
+import * as THREE from "three";
 import type CameraControlsImpl from "camera-controls";
 import { useStore } from "@/state/store";
 import { sectionPlaneNormal, toVec } from "@/lib/geo";
@@ -22,6 +23,7 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
   const idleSince = useRef(0);
   // Starts empty: a section already set when the rig mounts (a shared link) still gets framed.
   const lastSection = useRef<typeof section>(null);
+  const flightAt = useRef(0);
 
   useEffect(() => {
     cameraRef.current = ref.current;
@@ -55,6 +57,7 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
     const turn = Math.hypot(az - cur, polar - c.polarAngle);
     const far = turn > 0.9 ? Math.max(flight.distance, c.distance) + Math.min(1.6, turn * 0.6) : 0;
     let cancelled = false;
+    flightAt.current = performance.now();
     c.smoothTime = dur;
     void c.setTarget(0, 0, 0, true);
     void Promise.all([c.rotateTo(az, polar, true), c.dollyTo(far || flight.distance, true)]).then(() => {
@@ -91,7 +94,13 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
     } else {
       c.camera.up.set(0, 1, 0);
       c.updateCameraUp();
-      const pos = c.camera.position.clone().normalize().multiplyScalar(Math.max(2.4, c.camera.position.length()));
+      // A flight requested in the same update (a step that closes the section and moves on) wins:
+      // go straight to its end point instead of pulling back where we are.
+      const f = useStore.getState().flight;
+      const pos =
+        f && performance.now() - flightAt.current < 100
+          ? new THREE.Vector3(...toVec(f.lat, f.lon, f.distance))
+          : c.camera.position.clone().normalize().multiplyScalar(Math.max(2.4, c.camera.position.length()));
       void c.setLookAt(pos.x, pos.y, pos.z, 0, 0, 0, !reduced);
     }
     const t = setTimeout(() => (c.smoothTime = 0.35), 1600);

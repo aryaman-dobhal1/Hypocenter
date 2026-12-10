@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowUpRight, ExternalLink, Link2, Radar, X } from "lucide-react";
 import { Locator } from "@/components/ui/locator";
+import { announce } from "@/components/shell/announcer";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { DepthBars } from "@/components/ui/depth-bars";
 import { motion } from "motion/react";
@@ -274,6 +275,9 @@ export function EventFacts({
 /** The selected event's headline: a large magnitude readout and the place, nearest town first. */
 function EventHeader({ mag, place, sub }: { mag: number | null; place: string; sub: string }) {
   const [near, main] = splitPlace(place);
+  useEffect(() => {
+    if (place) announce(`Selected: ${mag === null ? "earthquake of unknown magnitude" : `magnitude ${mag.toFixed(1)} earthquake`}, ${place}.${sub && sub !== place ? ` ${sub}.` : ""}`);
+  }, [mag, place, sub]);
   return (
     <div className="pr-6">
       <div className="flex items-end gap-4">

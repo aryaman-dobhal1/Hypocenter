@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { toVec } from "@/lib/geo";
+import { reducedMotion } from "./data-uniforms";
 
 // Looping rings: a slow double ring on stronger events so they read at a glance, and a brighter one on the
 // event hovered in the feed or selected.
@@ -40,8 +41,6 @@ void main() {
   gl_FragColor = vec4(vColor, a * uStrength);
 }`;
 
-const reduceQuery = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-const reducedMotion = () => !!reduceQuery?.matches || document.documentElement.dataset.motion === "reduce";
 
 export type Ring = { lat: number; lon: number; size: number; color: [number, number, number]; phase: number };
 

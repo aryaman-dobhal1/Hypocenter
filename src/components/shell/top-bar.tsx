@@ -128,11 +128,14 @@ function SettingsControl() {
 
 function CatalogStatus() {
   const { years, totalYears, error } = useStore((s) => s.loaded);
-  if (error) return <span className="text-xs text-red">{error}</span>;
+  if (error) return <span role="alert" className="text-xs text-red">{error}</span>;
   if (!totalYears) return null;
   const done = years === totalYears;
   return (
-    <div className="hidden min-w-36 flex-col items-end gap-1 lg:flex" aria-live="polite">
+    <>
+    {/* Screen readers hear only the start and the end of loading, not every year as it arrives. */}
+    <span className="sr-only" role="status">{done ? "Earthquake catalogue loaded." : "Loading the earthquake catalogue."}</span>
+    <div className="hidden min-w-36 flex-col items-end gap-1 lg:flex" aria-hidden="true">
       <span className="num text-[11px] text-dim">{done ? "Catalogue loaded" : `Loading catalogue: ${years} of ${totalYears} years`}</span>
       {!done && (
         <span className="h-px w-36 bg-line">
@@ -140,6 +143,7 @@ function CatalogStatus() {
         </span>
       )}
     </div>
+    </>
   );
 }
 

@@ -98,3 +98,48 @@ test("learn: the quiz scores an answer", async ({ page }) => {
   await quiz.getByRole("button", { name: "Next question" }).click();
   await expect(quiz.getByText("Question 2 of 8")).toBeVisible();
 });
+
+/** Waits until every year of the catalogue has loaded (Discovery and Detective need all of it). */
+async function waitForCatalogue(page: import("@playwright/test").Page) {
+  await page.waitForFunction(() => document.querySelector("[role=status].sr-only")?.textContent === "Earthquake catalogue loaded.", null, { timeout: 180_000 });
+}
+
+test("time machine: heat style and plate motion", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/?style=heat");
+  await expect(page.getByRole("radio", { name: "Heat" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByLabel(/Heat colour scale/)).toBeVisible();
+  await page.getByRole("switch", { name: /Plate motion/ }).click();
+  await expect(page.getByText(/arrow pairs show how the two plates move/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("time machine: Discover explains a pick", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = trackErrors(page);
+  await enterTimeMachine(page);
+  await waitForCatalogue(page);
+  await page.getByRole("button", { name: "Discover" }).click();
+  await page.getByRole("button", { name: "Show me something notable" }).click({ timeout: 60_000 });
+  await expect(page.getByRole("link", { name: "Open the USGS record" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Show me another" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("time machine: a Detective case can be solved", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = trackErrors(page);
+  await enterTimeMachine(page);
+  await waitForCatalogue(page);
+  await page.getByRole("button", { name: "Detective cases" }).click();
+  await page.getByRole("button", { name: /The western edge of South America/ }).click();
+  const panel = page.getByRole("complementary", { name: /Detective case/ });
+  await expect(panel.getByRole("heading", { name: "The western edge of South America" })).toBeFocused();
+  for (const action of ["Fly to South America", "Colour by depth", "Open the Andes cross-section", "Show plates and motion"]) {
+    await panel.getByRole("button", { name: action }).click();
+  }
+  await expect(panel.getByText("Mean convergence rate")).toBeVisible();
+  await panel.getByRole("button", { name: /Nazca plate is sinking/ }).click();
+  await expect(panel.getByText(/^Correct\./)).toBeVisible();
+  expect(errors).toEqual([]);
+});

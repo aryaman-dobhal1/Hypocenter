@@ -11,6 +11,7 @@ import { HOME } from "@/components/globe/camera-rig";
 import { Intro } from "./intro";
 import { LeftPanel } from "./left-panel";
 import { RightPanel } from "./right-panel";
+import { DetectivePanel } from "@/components/detective/detective";
 import { Timeline } from "./timeline";
 import { Sonifier } from "./sonifier";
 import { StoryPlayer } from "@/components/stories/story-player";
@@ -57,6 +58,7 @@ function useShareLink() {
 export function TimeMachine() {
   const introDone = useStore((s) => s.introDone);
   const story = useStore((s) => s.story);
+  const caseId = useStore((s) => s.caseId);
   const panels = useStore((s) => s.panels);
   const set = useStore((s) => s.set);
   const [sheet, setSheet] = useState<"none" | "controls" | "details">("none");
@@ -73,7 +75,7 @@ export function TimeMachine() {
   useEffect(
     () =>
       useStore.subscribe((s, prev) => {
-        if (s.selected && s.selected !== prev.selected && window.innerWidth < 768) setSheet("details");
+        if (window.innerWidth < 768 && ((s.selected && s.selected !== prev.selected) || (s.caseId && s.caseId !== prev.caseId))) setSheet("details");
       }),
     [],
   );
@@ -108,7 +110,7 @@ export function TimeMachine() {
           )}
           {panels.right && (
             <motion.div key="right" {...slide(24)} className="fixed right-4 top-20 flex" style={{ bottom: "calc(var(--timeline-h, 10.5rem) + 1.75rem)" }}>
-              <RightPanel />
+              {caseId ? <DetectivePanel key={caseId} /> : <RightPanel />}
             </motion.div>
           )}
         </AnimatePresence>
@@ -163,7 +165,7 @@ export function TimeMachine() {
               className="pointer-events-auto fixed inset-x-0 bottom-12 top-24 z-30 flex flex-col [&>aside]:max-h-full [&>aside]:w-full"
             >
               <button type="button" onClick={() => setSheet("none")} className="mx-auto mb-1 h-1.5 w-12 shrink-0 bg-line-strong" aria-label="Close sheet" />
-              {sheet === "controls" ? <LeftPanel /> : <RightPanel />}
+              {sheet === "controls" ? <LeftPanel /> : caseId ? <DetectivePanel key={caseId} /> : <RightPanel />}
             </motion.div>
           )}
         </AnimatePresence>

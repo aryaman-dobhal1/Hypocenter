@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, parseCoordinates, sectionPlaneNormal, toLatLon, toVec } from "./geo";
+import { destination, distanceKm, parseCoordinates, sectionPlaneNormal, toLatLon, toVec } from "./geo";
 
 describe("toVec / toLatLon", () => {
   it("round-trips coordinates", () => {
@@ -48,5 +48,17 @@ describe("parseCoordinates", () => {
   it("rejects text and out-of-range values", () => {
     expect(parseCoordinates("Japan")).toBeNull();
     expect(parseCoordinates("95, 10")).toBeNull();
+  });
+});
+
+describe("destination", () => {
+  it("travels the requested distance on the requested bearing", () => {
+    const north = destination(0, 0, 0, 111.195);
+    expect(north.lat).toBeCloseTo(1, 3);
+    expect(north.lon).toBeCloseTo(0, 6);
+    const east = destination(0, 179.5, 90, 111.195);
+    expect(east.lon).toBeCloseTo(-179.5, 3);
+    const p = destination(28.6, 77.2, 37, 900);
+    expect(distanceKm(28.6, 77.2, p.lat, p.lon)).toBeCloseTo(900, 3);
   });
 });

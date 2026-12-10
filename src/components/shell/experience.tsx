@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { getCatalog, type Catalog } from "@/lib/catalog/catalog";
 import { initClock, useStore } from "@/state/store";
 import { sound } from "@/lib/sound";
+import { Announcer } from "./announcer";
 import { TopBar } from "./top-bar";
 import { Tooltip } from "./tooltip";
 import { Player } from "./player";
@@ -93,6 +94,7 @@ export function Experience({ children }: { children: React.ReactNode }) {
       <div className="grain" aria-hidden="true" />
       <Player />
       <TopBar />
+      <Announcer />
       <main id="panels" className="pointer-events-none fixed inset-0 z-20 pt-16">
         {children}
       </main>

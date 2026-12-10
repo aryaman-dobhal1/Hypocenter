@@ -13,6 +13,8 @@ import { Starfield } from "./starfield";
 import { QuakePoints } from "./quake-points";
 import { MajorEvents } from "./major-events";
 import { Plates } from "./plates";
+import { MotionArrows } from "./motion-arrows";
+import { HeatSurface } from "./heat-surface";
 import { SectionView } from "./section";
 import { LiveLayer } from "./live-layer";
 import { ArchiveMarker } from "./archive-marker";
@@ -63,6 +65,8 @@ function SunDriver() {
 
 function Scene({ catalog, reduced, dpr }: { catalog: Catalog | null; reduced: boolean; dpr: number }) {
   const plates = useStore((s) => s.layers.plates);
+  const motion = useStore((s) => s.layers.motion);
+  const heat = useStore((s) => s.markerStyle === "heat");
   const live = useStore((s) => s.mode === "live");
   const showCatalog = useStore((s) => s.layers.catalog) && !live;
   return (
@@ -76,12 +80,14 @@ function Scene({ catalog, reduced, dpr }: { catalog: Catalog | null; reduced: bo
       </Suspense>
       <SectionView />
       {catalog && showCatalog && <QuakePoints catalog={catalog} />}
+      {catalog && showCatalog && heat && <HeatSurface catalog={catalog} />}
       {catalog && showCatalog && <CatalogHighlight catalog={catalog} />}
       {showCatalog && <MajorEvents />}
       {live && <LiveLayer />}
       {live && <WatchRings />}
       <ArchiveMarker />
       {plates && <Plates />}
+      {motion && <MotionArrows />}
       <CameraRig reduced={reduced} />
       <Picker catalog={catalog} />
     </>

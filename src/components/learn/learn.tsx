@@ -57,7 +57,7 @@ function MagnitudeComparator() {
             <span className="num wide block text-3xl font-semibold" style={{ color: magColor(v) }}>
               M{v.toFixed(1)}
             </span>
-            <input type="range" className="slider mt-2 w-full" min={3} max={9.5} step={0.1} value={v} onChange={(ev) => set(Number(ev.target.value))} aria-label={`${label} magnitude`} />
+            <input type="range" className="slider mt-2 w-full" min={3} max={9.5} step={0.1} value={v} onChange={(ev) => set(Number(ev.target.value))} aria-label={`${label} magnitude`} aria-valuetext={`M${v.toFixed(1)}`} />
           </label>
         ))}
       </div>

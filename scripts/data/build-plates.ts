@@ -147,3 +147,41 @@ await writeFile(
   }),
 );
 console.log(`boundaries ${boundaries.length} runs, plates ${merged.size}`);
+
+// Relative plate motion, sampled about every 650 km along each boundary for the motion-arrow layer.
+// PB2002 steps give the velocity of the first-named plate relative to the second (VELOCITYAZ,
+// VELOCITYLE in mm/yr); the first-named plate lies to the left of the step direction (AZIMUTHCEN).
+// Checked against known boundaries: EU-IN in the Himalaya gives 189° (Eurasia moving south
+// relative to India), IN-EU on the Sagaing fault gives 19°.
+const MOTION_OUT = join(import.meta.dirname, "../../public/data/plate-motion.json");
+const SPACING_KM = 650;
+const motion: number[] = [];
+let acc = SPACING_KM / 2;
+let lastPair = "";
+for (const s of steps) {
+  const p = s.properties;
+  const pair = String(p.PLATEBOUND);
+  if (pair !== lastPair) {
+    acc = SPACING_KM / 2;
+    lastPair = pair;
+  }
+  acc += Number(p.STEPLENGTH);
+  if (acc < SPACING_KM) continue;
+  acc = 0;
+  const lon = (Number(p.STARTLONG) + Number(p.FINALLONG)) / 2;
+  const lat = (Number(p.STARTLAT) + Number(p.FINALLAT)) / 2;
+  const kind = ["divergent", "convergent", "transform", "subduction"].indexOf(KIND[String(p.STEPCLASS)] ?? "convergent");
+  // lon, lat, step azimuth, velocity azimuth, mm/yr, kind index
+  motion.push(r2(lon), r2(lat), Number(p.AZIMUTHCEN), Number(p.VELOCITYAZ), Number(p.VELOCITYLE), kind);
+}
+await writeFile(
+  MOTION_OUT,
+  JSON.stringify({
+    source: "Bird (2003) PB2002 steps: relative velocity of the first-named plate with respect to the second",
+    kinds: ["divergent", "convergent", "transform", "subduction"],
+    stride: 6,
+    spacingKm: SPACING_KM,
+    samples: motion,
+  }),
+);
+console.log(`motion samples ${motion.length / 6}`);
