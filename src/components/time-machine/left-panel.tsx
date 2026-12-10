@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowDownToLine, Crosshair, RotateCcw, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownToLine, ChevronDown, Crosshair, Route, RotateCcw, X } from "lucide-react";
+import { TourList } from "@/components/stories/story-player";
 import { useStore, type ColorMode, type Lighting } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
 import { Button, SectionTitle, Segmented, Toggle } from "@/components/ui/controls";
@@ -238,6 +240,25 @@ export function Legend() {
   );
 }
 
+function Tours() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border border-line">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-white hover:bg-white/5">
+        <span className="flex items-center gap-2">
+          <Route size={14} className="text-cyan" /> Guided tours
+        </span>
+        <ChevronDown size={14} className={cn("text-silver transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="border-t border-line p-1">
+          <TourList />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LeftPanel() {
   const set = useStore((s) => s.set);
   const flyTo = useStore((s) => s.flyTo);
@@ -245,6 +266,7 @@ export function LeftPanel() {
     <aside aria-label="Explore controls" className="panel pointer-events-auto flex max-h-full w-[19rem] flex-col">
       <div className="space-y-5 overflow-y-auto scroll-thin p-4">
         <SearchBox />
+        <Tours />
         <Filters />
         <div className="border-t border-line pt-4">
           <ViewControls />

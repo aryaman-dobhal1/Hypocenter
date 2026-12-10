@@ -11,6 +11,7 @@ import { Intro } from "./intro";
 import { LeftPanel } from "./left-panel";
 import { RightPanel } from "./right-panel";
 import { Timeline } from "./timeline";
+import { StoryPlayer } from "@/components/stories/story-player";
 import { cn } from "@/lib/cn";
 
 const slide = (from: number) => ({
@@ -51,6 +52,7 @@ function useShareLink() {
 
 export function TimeMachine() {
   const introDone = useStore((s) => s.introDone);
+  const story = useStore((s) => s.story);
   const panels = useStore((s) => s.panels);
   const set = useStore((s) => s.set);
   const [sheet, setSheet] = useState<"none" | "controls" | "details">("none");
@@ -66,6 +68,7 @@ export function TimeMachine() {
   );
 
   if (!introDone) return <Intro />;
+  if (story) return <StoryPlayer key={story} id={story} />;
 
   return (
     <>

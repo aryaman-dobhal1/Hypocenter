@@ -53,7 +53,10 @@ type State = {
   head: number;
   span: number | null;
   playing: boolean;
-  speed: (typeof SPEEDS)[number];
+  /** Days of history per second. The timeline offers SPEEDS; guided tours may set other values. */
+  speed: number;
+  /** The guided tour being played, if any. */
+  story: string | null;
   filter: Filter;
   selected: Selection | null;
   hovered: { sel: Selection; x: number; y: number } | null;
@@ -99,6 +102,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   span: null,
   playing: false,
   speed: 10,
+  story: null,
   filter: NO_FILTER,
   selected: null,
   hovered: null,
@@ -119,7 +123,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   select: (s) => set({ selected: s }),
   setMode: (mode) => {
     if (get().mode === mode) return;
-    set({ mode, selected: null, hovered: null, section: null, plate: null, focus: null, marker: null, placingSection: false, playing: false });
+    set({ mode, selected: null, hovered: null, section: null, plate: null, focus: null, marker: null, placingSection: false, playing: false, story: null });
   },
   window: () => {
     const { head, span } = get();

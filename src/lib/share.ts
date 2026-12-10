@@ -2,6 +2,7 @@
 
 import { useStore, type ColorMode } from "@/state/store";
 import { dayFromIso, isoDate } from "./time";
+import { storyById } from "./stories";
 
 /** Builds a link that reopens the time machine at the current date, window, colour mode and selection. */
 export function shareUrl(extra: { event?: string } = {}) {
@@ -28,6 +29,8 @@ export function readShareParams(): { event: string | null; any: boolean } {
   if (color === "depth" || color === "age" || color === "magnitude") patch.colorMode = color as ColorMode;
   const sec = q.get("section")?.split(",").map(Number);
   if (sec && sec.length === 3 && sec.every(Number.isFinite)) patch.section = { lat: sec[0], lon: sec[1], azimuth: sec[2], halfWidthKm: 150, label: "Shared section" };
+  const tour = q.get("tour");
+  if (tour && storyById(tour)) patch.story = tour;
   if (Object.keys(patch).length) useStore.setState(patch);
   return { event: q.get("event"), any: q.size > 0 };
 }
