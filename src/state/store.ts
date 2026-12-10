@@ -75,6 +75,8 @@ type State = {
   watch: WatchPlace[];
   /** Browser notifications for new events inside a watched place (the user opted in). */
   watchNotify: boolean;
+  /** Live event under the pointer in the feed list, highlighted on the globe. */
+  hoverLive: string | null;
 };
 
 type Actions = {
@@ -122,6 +124,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   now: PLACEHOLDER_DAY,
   watch: [],
   watchNotify: false,
+  hoverLive: null,
 
   set: (p) => set(p),
   setFilter: (p) => set({ filter: { ...get().filter, ...p } }),

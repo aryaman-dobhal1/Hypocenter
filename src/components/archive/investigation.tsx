@@ -18,7 +18,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 /** The reading column sits on the right: shift the view so the epicentre stays in the open space. */
 const OFFSET = 0.42;
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-7">
       <h2 className="wide mb-4 text-xs font-semibold text-silver">{title}</h2>
@@ -27,7 +27,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Fact({ k, v, note }: { k: string; v: React.ReactNode; note?: React.ReactNode }) {
+export function Fact({ k, v, note }: { k: string; v: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="py-2.5">
       <dt className="text-[11px] text-dim">{k}</dt>
@@ -37,7 +37,7 @@ function Fact({ k, v, note }: { k: string; v: React.ReactNode; note?: React.Reac
   );
 }
 
-function Sup({ x }: { x: number }) {
+export function Sup({ x }: { x: number }) {
   const [m, e] = formatScientific(x).split(" × 10^");
   return (
     <>

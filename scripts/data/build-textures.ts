@@ -10,11 +10,12 @@ const OUT = join(import.meta.dirname, "../../public/textures");
 type Job = { src: string; out: string; width: number; grey?: boolean; quality?: number };
 
 const jobs: Job[] = [
-  { src: "8k_earth_daymap.jpg", out: "day-4k.webp", width: 4096, quality: 84 },
+  { src: "8k_earth_daymap.jpg", out: "day-4k.webp", width: 4096, quality: 92 },
   { src: "8k_earth_daymap.jpg", out: "day-2k.webp", width: 2048, quality: 82 },
   { src: "8k_earth_nightmap.jpg", out: "night-4k.webp", width: 4096, quality: 80 },
   { src: "8k_earth_nightmap.jpg", out: "night-2k.webp", width: 2048, quality: 80 },
   { src: "8k_earth_clouds.jpg", out: "clouds-2k.webp", width: 2048, grey: true, quality: 78 },
+  { src: "8k_earth_clouds.jpg", out: "clouds-4k.webp", width: 4096, grey: true, quality: 82 },
   { src: "8k_earth_normal_map.tif", out: "normal-2k.webp", width: 2048, quality: 86 },
   { src: "8k_earth_specular_map.tif", out: "specular-2k.webp", width: 2048, grey: true, quality: 80 },
 ];

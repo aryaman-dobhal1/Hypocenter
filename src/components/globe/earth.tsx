@@ -8,11 +8,11 @@ import { atmosphereFragment, atmosphereVertex, cloudsFragment, earthFragment, ea
 import { cinematic, clipPlanes, sunDirection } from "./cinematic";
 import { useStore } from "@/state/store";
 
-/** Picks 4k day/night maps on large screens, 2k elsewhere. */
+/** 4k day, night and cloud maps on laptop and desktop screens, 2k on phones and small tablets. */
 function textureSet() {
-  const big = typeof window !== "undefined" && window.innerWidth * (window.devicePixelRatio || 1) > 1800;
-  const r = big ? "4k" : "2k";
-  return { day: `/textures/day-${r}.webp`, night: `/textures/night-${r}.webp`, normal: "/textures/normal-2k.webp", spec: "/textures/specular-2k.webp", clouds: "/textures/clouds-2k.webp" };
+  const w = typeof window !== "undefined" ? Math.max(window.innerWidth, window.innerHeight) * Math.min(2, window.devicePixelRatio || 1) : 0;
+  const r = w >= 1200 ? "4k" : "2k";
+  return { day: `/textures/day-${r}.webp`, night: `/textures/night-${r}.webp`, normal: "/textures/normal-2k.webp", spec: "/textures/specular-2k.webp", clouds: `/textures/clouds-${r}.webp` };
 }
 
 export function Earth() {
@@ -20,7 +20,7 @@ export function Earth() {
   const [day, night, normal, spec, clouds] = useTexture([set.day, set.night, set.normal, set.spec, set.clouds]);
   const gl = useThree((s) => s.gl);
   useMemo(() => {
-    const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    const aniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
     for (const t of [day, night]) t.colorSpace = THREE.SRGBColorSpace;
     for (const t of [day, night, normal, spec, clouds]) {
       t.anisotropy = aniso;
@@ -38,6 +38,9 @@ export function Earth() {
           uNight: { value: night },
           uNormal: { value: normal },
           uSpec: { value: spec },
+          uClouds: { value: clouds },
+          uCloudOffset: { value: 0 },
+          uCloudShadow: { value: 1 },
           uSun: { value: sunDirection },
           uExposure: { value: 1 },
           uNightBoost: { value: 1 },
@@ -45,7 +48,7 @@ export function Earth() {
         clipping: true,
         clippingPlanes: clipPlanes,
       }),
-    [day, night, normal, spec],
+    [day, night, normal, spec, clouds],
   );
 
   const cloudMat = useMemo(
@@ -89,6 +92,9 @@ export function Earth() {
     earthMat.uniforms.uNightBoost.value = useStore.getState().lighting === "night" ? 1.6 : 1;
     // Clouds drift slowly against the surface.
     cloudMat.uniforms.uOffset.value = (cloudMat.uniforms.uOffset.value + dt * 0.0016) % 1;
+    earthMat.uniforms.uCloudOffset.value = cloudMat.uniforms.uOffset.value;
+    const st = useStore.getState();
+    earthMat.uniforms.uCloudShadow.value = st.layers.clouds && st.section === null ? 1 : 0;
   });
 
   return (

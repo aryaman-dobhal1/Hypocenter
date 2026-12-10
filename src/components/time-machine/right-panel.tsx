@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, ExternalLink, Link2, Radar, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, ExternalLink, Link2, Radar, X } from "lucide-react";
+import { Locator } from "@/components/ui/locator";
+import { MagMeter, splitPlace } from "@/components/live/feed";
+import { magColor } from "@/components/archive/aftershock-chart";
 import { useStore } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
 import type { EventDetail, WindowStats } from "@/lib/catalog/catalog";
@@ -175,6 +178,39 @@ export function EventFacts({
   );
 }
 
+/** The selected event's headline: a large magnitude readout and the place, nearest town first. */
+function EventHeader({ mag, place, sub }: { mag: number | null; place: string; sub: string }) {
+  const [near, main] = splitPlace(place);
+  return (
+    <div className="pr-6">
+      <div className="flex items-end gap-4">
+        <span className="num text-[2.9rem] font-semibold leading-[0.85] tracking-tight" style={{ color: mag === null ? "var(--dim)" : magColor(Math.max(mag, 4.5)) }}>
+          {mag === null ? "–" : mag.toFixed(1)}
+        </span>
+        <span className="pb-1">
+          <span className="block text-[10px] text-dim">Magnitude</span>
+          <MagMeter mag={mag} bare />
+        </span>
+      </div>
+      {near && <p className="mt-3 text-xs text-silver">{near}</p>}
+      <h2 className={`${near ? "" : "mt-3 "}text-lg font-medium leading-snug text-white`}>{main}</h2>
+      <p className="text-xs text-dim">{sub}</p>
+    </div>
+  );
+}
+
+function ExploreLink({ id }: { id: string }) {
+  return (
+    <Link
+      href={`/event?id=${encodeURIComponent(id)}`}
+      className="group mt-3 flex items-center justify-between border border-cyan/50 bg-gradient-to-r from-cyan/15 to-cyan/[0.03] px-3.5 py-2.5 text-xs font-medium tracking-[0.06em] text-cyan transition-colors hover:border-cyan hover:from-cyan/25"
+    >
+      EXPLORE THIS EARTHQUAKE
+      <ArrowUpRight size={14} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
 function EventPanel({ index }: { index: number }) {
   const { catalog } = useCatalog();
   const [d, setD] = useState<EventDetail | null>(null);
@@ -199,13 +235,11 @@ function EventPanel({ index }: { index: number }) {
   if (!d) return <p className="text-sm text-dim">Loading event…</p>;
   return (
     <div>
-      <div className="flex items-start gap-3">
-        <MagBadge mag={d.mag} size="lg" />
-        <div className="min-w-0">
-          <h2 className="text-base font-medium leading-snug text-white">{d.place}</h2>
-          <p className="text-xs text-silver">{d.region}</p>
-        </div>
+      <EventHeader mag={d.mag} place={d.place} sub={d.region} />
+      <div className="mt-3">
+        <Locator lat={d.lat} lon={d.lon} color={magColor(Math.max(d.mag, 4.5))} label={d.place} />
       </div>
+      {d.source !== "ISC Bulletin" && <ExploreLink id={d.id} />}
       {archive && (
         <Link href={`/archive/${archive.slug}`} className="mt-3 block border border-orange/50 bg-orange/10 px-3 py-2 text-sm text-white hover:border-orange">
           Open the investigation: {archive.name}
@@ -311,13 +345,11 @@ function LivePanel({ id }: { id: string }) {
   if (!e) return <p className="text-sm text-dim">This event is no longer in the selected feed.</p>;
   return (
     <div>
-      <div className="flex items-start gap-3">
-        <MagBadge mag={e.mag} size="lg" />
-        <div className="min-w-0">
-          <h2 className="text-base font-medium leading-snug text-white">{e.place}</h2>
-          <p className="text-xs text-silver">{e.status === "reviewed" ? "Reviewed" : "Automatic solution: may be revised"}</p>
-        </div>
+      <EventHeader mag={e.mag} place={e.place} sub={e.status === "reviewed" ? "Reviewed by USGS" : "Automatic solution: may be revised"} />
+      <div className="mt-3">
+        <Locator lat={e.lat} lon={e.lon} color={magColor(Math.max(e.mag ?? 0, 4.5))} label={e.place} />
       </div>
+      <ExploreLink id={e.id} />
       <dl className="mt-3">
         <Row k="Magnitude" v={e.mag === null ? "Not yet computed" : `${e.mag.toFixed(1)} ${e.magType}`} />
         <Row k="Origin time" v={formatUtc(e.time)} />

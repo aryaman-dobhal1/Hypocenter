@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Settings2, Volume2, VolumeX } from "lucide-react";
+import { motion } from "motion/react";
 import { useStore } from "@/state/store";
 import { sound, type SoundSettings } from "@/lib/sound";
 import { cn } from "@/lib/cn";
@@ -149,10 +150,11 @@ export function TopBar() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-line bg-gradient-to-b from-obsidian/90 to-obsidian/40 px-4 backdrop-blur-md transition-opacity duration-700 sm:px-6",
+        "fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-4 bg-gradient-to-b from-obsidian/95 via-obsidian/70 to-obsidian/30 px-4 backdrop-blur-md transition-opacity duration-700 sm:px-6",
         hidden ? "pointer-events-none opacity-0" : "opacity-100",
       )}
     >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,rgb(150_190_230/0.14)_20%,rgb(0_217_255/0.35)_50%,rgb(150_190_230/0.14)_80%,transparent)]" />
       <Link href="/" className="flex items-center gap-3" aria-label="Hypocenter home">
         <Logo />
         <span className="wide text-sm font-semibold">Hypocenter</span>
@@ -165,11 +167,18 @@ export function TopBar() {
               key={n.href}
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={cn("relative px-4 py-2 text-sm transition-colors", active ? "text-white" : "text-silver hover:text-white")}
+              className={cn("group relative px-4 py-2 text-[13px] tracking-[0.01em] transition-colors duration-200", active ? "text-white" : "text-silver hover:text-white")}
             >
-              {n.label === "Live" && <span className="live-dot mr-2 inline-block h-1.5 w-1.5 rounded-full bg-red align-middle" />}
-              {n.label}
-              {active && <span className="absolute inset-x-4 -bottom-[13px] h-px bg-cyan" />}
+              <span aria-hidden="true" className="absolute inset-x-2 inset-y-0.5 bg-white/[0.04] opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+              {n.label === "Live" && <span className="live-beacon relative mr-2 !h-1.5 !w-1.5 align-middle" aria-hidden="true" />}
+              <span className="relative">{n.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="nav-active"
+                  transition={{ type: "spring", stiffness: 420, damping: 38 }}
+                  className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-cyan shadow-[0_0_12px_2px_rgb(0_217_255/0.55)]"
+                />
+              )}
             </Link>
           );
         })}

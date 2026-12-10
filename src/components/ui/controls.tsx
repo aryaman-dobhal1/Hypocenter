@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { sound } from "@/lib/sound";
 
@@ -26,7 +28,7 @@ export function Toggle({ label, checked, onChange, description }: { label: strin
   );
 }
 
-/** Segmented control: one choice from a few. */
+/** Segmented control: one choice from a few. The selection marker slides between options. */
 export function Segmented<T extends string | number>({
   options,
   value,
@@ -40,8 +42,9 @@ export function Segmented<T extends string | number>({
   label: string;
   className?: string;
 }) {
+  const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex border border-line", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("flex bg-black/25 p-0.5 shadow-[inset_0_0_0_1px_rgb(150_190_230/0.1)]", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -55,9 +58,17 @@ export function Segmented<T extends string | number>({
               onChange(o.value);
               sound.toggle();
             }}
-            className={cn("num flex-1 px-2 py-1.5 text-xs transition-colors", on ? "bg-cyan/15 text-cyan" : "text-silver hover:bg-white/5 hover:text-white")}
+            className={cn("num relative flex-1 px-2 py-1.5 text-xs transition-colors duration-200", on ? "text-white" : "text-silver hover:text-white")}
           >
-            {o.label}
+            {on && (
+              <motion.span
+                layoutId={`seg-${id}`}
+                aria-hidden="true"
+                transition={{ type: "spring", stiffness: 520, damping: 40 }}
+                className="absolute inset-0 bg-gradient-to-b from-cyan/20 to-cyan/[0.07] shadow-[inset_0_0_0_1px_rgb(0_217_255/0.45),inset_0_-2px_0_var(--cyan)]"
+              />
+            )}
+            <span className="relative">{o.label}</span>
           </button>
         );
       })}
@@ -67,8 +78,12 @@ export function Segmented<T extends string | number>({
 
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="mb-2.5 flex items-baseline justify-between gap-2">
-      <h2 className="wide text-[10px] font-medium text-silver">{children}</h2>
+    <div className="mb-2.5 flex items-center gap-2.5">
+      <h2 className="wide flex shrink-0 items-center gap-2 text-[10px] font-medium text-silver">
+        <span aria-hidden="true" className="h-2.5 w-[2px] bg-cyan/70" />
+        {children}
+      </h2>
+      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-line-strong to-transparent" />
       {aside}
     </div>
   );

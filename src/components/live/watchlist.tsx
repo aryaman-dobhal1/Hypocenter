@@ -19,6 +19,28 @@ function update(list: WatchPlace[]) {
   saveWatchlist(list);
 }
 
+/** Adds a watched place and flies to it. */
+export function addWatch(name: string, lat: number, lon: number, radiusKm = 250) {
+  const list = useStore.getState().watch;
+  update([...list, { id: `${Date.now().toString(36)}${list.length}`, name, lat, lon, radiusKm }].slice(0, WATCH_LIMIT));
+  useStore.getState().flyTo(lat, lon, 2.1, 1.3);
+}
+
+/** Watches the browser's location, rounded to about a kilometre. Resolves to an error message, or null. */
+export function locateAndWatch(radiusKm = 250): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!("geolocation" in navigator)) return resolve("This browser can’t share its location.");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        addWatch("My location", Math.round(p.coords.latitude * 100) / 100, Math.round(p.coords.longitude * 100) / 100, radiusKm);
+        resolve(null);
+      },
+      () => resolve("Location permission was refused. Enter a place or coordinates instead."),
+      { maximumAge: 600_000, timeout: 15_000 },
+    );
+  });
+}
+
 /** Restores the watchlist and the notification choice from this browser. Call once on the live page. */
 export function useWatchlistStore() {
   useEffect(() => {
@@ -33,9 +55,7 @@ function AddPlace({ onDone }: { onDone: () => void }) {
   const [status, setStatus] = useState<string | null>(null);
 
   const add = (name: string, lat: number, lon: number) => {
-    const list = useStore.getState().watch;
-    update([...list, { id: `${Date.now().toString(36)}${list.length}`, name, lat, lon, radiusKm: radius }].slice(0, WATCH_LIMIT));
-    useStore.getState().flyTo(lat, lon, 2.1, 1.3);
+    addWatch(name, lat, lon, radius);
     onDone();
   };
 
@@ -56,14 +76,11 @@ function AddPlace({ onDone }: { onDone: () => void }) {
     }
   };
 
-  const locate = () => {
-    if (!("geolocation" in navigator)) return setStatus("This browser can’t share its location.");
+  const locate = async () => {
     setStatus("Finding your location");
-    navigator.geolocation.getCurrentPosition(
-      (p) => add("My location", Math.round(p.coords.latitude * 100) / 100, Math.round(p.coords.longitude * 100) / 100),
-      () => setStatus("Location permission was refused. Enter a place or coordinates instead."),
-      { maximumAge: 600_000, timeout: 15_000 },
-    );
+    const err = await locateAndWatch(radius);
+    if (err) setStatus(err);
+    else onDone();
   };
 
   return (
@@ -95,7 +112,7 @@ function AddPlace({ onDone }: { onDone: () => void }) {
         <button type="submit" className="flex-1 border border-cyan/60 px-2 py-1.5 text-xs text-cyan hover:bg-cyan/10">
           Watch this place
         </button>
-        <button type="button" onClick={locate} className="flex items-center gap-1.5 border border-line px-2 py-1.5 text-xs text-silver hover:text-white">
+        <button type="button" onClick={() => void locate()} className="flex items-center gap-1.5 border border-line px-2 py-1.5 text-xs text-silver hover:text-white">
           <LocateFixed size={12} /> My location
         </button>
       </div>

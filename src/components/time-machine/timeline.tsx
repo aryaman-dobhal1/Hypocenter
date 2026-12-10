@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { SPANS, SPEEDS, useStore } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
@@ -24,53 +24,80 @@ function Strip() {
   const x0 = CATALOG_START_DAY;
   const range = now - x0;
 
-  useEffect(() => {
+  const [hover, setHover] = useState<{ x: number; w: number; i: number } | null>(null);
+
+  // Decade bands, year ticks and the monthly histogram. Months inside the current window are drawn
+  // brighter, so the strip shows what the globe is showing.
+  const draw = useCallback(() => {
     const cv = canvas.current;
     const el = wrap.current;
     if (!cv || !el) return;
-    const draw = () => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = w * dpr;
-      cv.height = h * dpr;
-      const ctx = cv.getContext("2d");
-      if (!ctx) return;
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-      // Year ticks.
-      ctx.font = "10px var(--font-archivo), sans-serif";
-      for (let y = 1975; y <= new Date().getUTCFullYear(); y++) {
-        const x = ((yearStartDay(y) - x0) / range) * w;
-        const major = y % 10 === 0;
-        ctx.fillStyle = major ? "rgba(150,180,220,0.28)" : "rgba(150,180,220,0.08)";
-        ctx.fillRect(Math.round(x), major ? 0 : h - 26, 1, major ? h - 14 : 12);
-        if (major || (w > 900 && y % 5 === 0)) {
-          ctx.fillStyle = major ? "rgba(158,171,189,0.85)" : "rgba(102,116,138,0.8)";
-          ctx.fillText(String(y), x + 3, h - 2);
-        }
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const lastYear = new Date(now * 86_400_000).getUTCFullYear();
+    for (let d = 1970; d <= lastYear; d += 10) {
+      const xa = Math.max(0, ((yearStartDay(Math.max(1975, d)) - x0) / range) * w);
+      const xb = Math.min(w, ((yearStartDay(d + 10) - x0) / range) * w);
+      if ((d / 10) % 2 === 0) {
+        ctx.fillStyle = "rgba(150,190,230,0.025)";
+        ctx.fillRect(xa, 0, xb - xa, h - 16);
       }
-      if (!catalog) return;
-      const m = catalog.monthly;
-      let max = 1;
-      for (const v of m) max = Math.max(max, v);
-      const barW = Math.max(1, (MONTH / range) * w - 0.4);
-      const base = h - 16;
-      const top = 6;
-      for (let i = 0; i < m.length; i++) {
-        if (!m[i]) continue;
-        const x = ((x0 + i * MONTH - x0) / range) * w;
-        const bh = Math.sqrt(m[i] / max) * (base - top);
-        const big = catalog.monthlyMax[i];
-        ctx.fillStyle = big >= 8 ? "rgba(255,48,79,0.95)" : big >= 7.5 ? "rgba(255,107,53,0.8)" : "rgba(0,217,255,0.38)";
+    }
+    ctx.font = "10px var(--font-archivo), sans-serif";
+    for (let y = 1975; y <= lastYear; y++) {
+      const x = ((yearStartDay(y) - x0) / range) * w;
+      const major = y % 10 === 0;
+      ctx.fillStyle = major ? "rgba(150,190,230,0.3)" : "rgba(150,190,230,0.09)";
+      ctx.fillRect(Math.round(x), major ? 0 : h - 22, 1, major ? h - 14 : 6);
+      if (major || (w > 900 && y % 5 === 0)) {
+        ctx.fillStyle = major ? "rgba(200,215,235,0.9)" : "rgba(102,116,138,0.8)";
+        ctx.fillText(String(y), x + 3, h - 3);
+      }
+    }
+    if (!catalog) return;
+    const m = catalog.monthly;
+    let max = 1;
+    for (const v of m) max = Math.max(max, v);
+    const barW = Math.max(1, (MONTH / range) * w - 0.5);
+    const base = h - 18;
+    const top = 6;
+    const { head: hd, span: sp } = useStore.getState();
+    const w0 = sp === null ? -Infinity : hd - sp;
+    for (let i = 0; i < m.length; i++) {
+      if (!m[i]) continue;
+      const day = x0 + i * MONTH;
+      const x = ((day - x0) / range) * w;
+      const bh = Math.sqrt(m[i] / max) * (base - top);
+      const big = catalog.monthlyMax[i];
+      const inside = day + MONTH > w0 && day <= hd;
+      const a = inside ? 1 : 0.4;
+      ctx.fillStyle = big >= 8 ? `rgba(255,48,79,${0.95 * a})` : big >= 7.5 ? `rgba(255,107,53,${0.85 * a})` : `rgba(0,217,255,${(inside ? 0.62 : 0.2).toFixed(2)})`;
+      ctx.fillRect(x, base - bh, barW, bh);
+      if (hover?.i === i) {
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
         ctx.fillRect(x, base - bh, barW, bh);
       }
-    };
-    draw();
+    }
+  }, [catalog, now, x0, range, hover]);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
     const ro = new ResizeObserver(draw);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [catalog, loadedYears, x0, range]);
+  }, [draw]);
+  // The window and the months loaded so far change what is drawn.
+  useEffect(draw, [draw, loadedYears, head, span]);
 
   const dayAt = useCallback(
     (clientX: number) => {
@@ -89,6 +116,8 @@ function Strip() {
   };
   const onMove = (e: React.PointerEvent) => {
     if (dragging.current) set({ head: dayAt(e.clientX) });
+    const r = wrap.current!.getBoundingClientRect();
+    setHover({ x: e.clientX - r.left, w: r.width, i: Math.floor((dayAt(e.clientX) - x0) / MONTH) });
   };
   const onUp = () => (dragging.current = false);
   const onKey = (e: React.KeyboardEvent) => {
@@ -117,6 +146,7 @@ function Strip() {
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
+      onPointerLeave={() => setHover(null)}
       onKeyDown={onKey}
       className="relative h-20 cursor-ew-resize touch-none select-none outline-offset-4"
     >
@@ -125,7 +155,58 @@ function Strip() {
       <div className="pointer-events-none absolute inset-y-0 w-px bg-cyan shadow-[0_0_12px_#00d9ff]" style={{ left: `${hx}%` }}>
         <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border border-cyan bg-obsidian" />
       </div>
+      {hover && catalog && hover.i >= 0 && hover.i < catalog.monthly.length && (
+        <div
+          className="pointer-events-none absolute top-0 z-10 whitespace-nowrap border border-line-strong bg-obsidian/95 px-2.5 py-1 text-[11px] shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
+          style={{ left: Math.min(Math.max(hover.x, 90), hover.w - 90), transform: "translateX(-50%)" }}
+        >
+          <span className="text-white">{formatDay(x0 + hover.i * MONTH + 15, "month")}</span>
+          <span className="num ml-2 text-silver">{catalog.monthly[hover.i].toLocaleString("en-US")} events</span>
+          {catalog.monthlyMax[hover.i] > 0 && (
+            <span className="num ml-2" style={{ color: catalog.monthlyMax[hover.i] >= 7.5 ? "var(--orange)" : "var(--cyan)" }}>
+              largest M{catalog.monthlyMax[hover.i].toFixed(1)}
+            </span>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Jump to the end of a chosen month: quicker than the date field for travelling decades. */
+function YearMonth({ head, now, onPick }: { head: number; now: number; onPick: (day: number) => void }) {
+  const d = new Date(head * 86_400_000);
+  const y = d.getUTCFullYear();
+  const mo = d.getUTCMonth();
+  const last = new Date(now * 86_400_000).getUTCFullYear();
+  const go = (year: number, month: number) => onPick(Date.UTC(year, month + 1, 1) / 86_400_000);
+  const cls = "num cursor-pointer border-0 bg-transparent py-1.5 pl-2 pr-1 text-xs text-white focus:outline-none [color-scheme:dark]";
+  return (
+    <span className="flex items-center bg-black/25 shadow-[inset_0_0_0_1px_rgb(150_190_230/0.1)]">
+      <label>
+        <span className="sr-only">Year</span>
+        <select value={y} onChange={(e) => go(Number(e.target.value), mo)} className={cls}>
+          {Array.from({ length: last - 1974 }, (_, i) => 1975 + i).map((v) => (
+            <option key={v} value={v} className="bg-midnight">
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="h-4 w-px bg-line-strong" aria-hidden="true" />
+      <label>
+        <span className="sr-only">Month</span>
+        <select value={mo} onChange={(e) => go(y, Number(e.target.value))} className={cls}>
+          {MONTHS.map((m, i) => (
+            <option key={m} value={i} className="bg-midnight">
+              {m}
+            </option>
+          ))}
+        </select>
+      </label>
+    </span>
   );
 }
 
@@ -197,6 +278,7 @@ export function Timeline({ compact }: { compact?: boolean }) {
               options={SPANS.map((s) => ({ value: s.days === null ? "all" : String(s.days), label: s.label }))}
               className="w-[19rem]"
             />
+            <YearMonth head={head} now={now} onPick={(d) => set({ head: Math.min(now, d), playing: false })} />
             <label className="flex items-center gap-2 text-xs text-silver">
               <span className="sr-only">Go to date</span>
               <input

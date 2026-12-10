@@ -7,16 +7,16 @@ import { AlertTriangle, ListFilter, RefreshCw, Waves } from "lucide-react";
 import { useStore } from "@/state/store";
 import { LEVELS, PERIODS, type LiveEvent } from "@/lib/live/feeds";
 import { DEPTH_BANDS, depthClass } from "@/lib/seismo";
-import { formatAgo, formatUtc } from "@/lib/time";
+import { formatAgo } from "@/lib/time";
 import { useRouteMode } from "@/components/shell/use-route-mode";
 import { SelectionPanel } from "@/components/time-machine/right-panel";
 import { Segmented, SectionTitle } from "@/components/ui/controls";
-import { MagBadge } from "@/components/ui/mag-badge";
 import { cn } from "@/lib/cn";
 import { isStale, retryFeed, useLiveFeed } from "./use-live-feed";
 import { useWatchlistStore, Watchlist } from "./watchlist";
+import { FeedList, MagMeter, splitPlace } from "./feed";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 
-const LIST_LIMIT = 250;
 
 /** Re-renders on an interval so "x min ago" labels stay honest. */
 function useNow(intervalMs = 15_000) {
@@ -28,8 +28,6 @@ function useNow(intervalMs = 15_000) {
   return now;
 }
 
-const periodLabel = (id: string) => PERIODS.find((p) => p.id === id)?.label.toLowerCase() ?? id;
-const levelPhrase = (id: string) => (id === "significant" ? "significant earthquakes" : id === "all" ? "earthquakes" : `M${id}+ earthquakes`);
 
 function FeedState() {
   const status = useStore((s) => s.feedStatus);
@@ -75,6 +73,9 @@ function FeedState() {
   );
 }
 
+const DEPTH_TONE: Record<string, string> = { shallow: "#ffa04d", intermediate: "var(--cyan)", deep: "var(--violet)" };
+const pct = (v: number) => `${Math.round(v)}%`;
+
 function Summary({ events }: { events: LiveEvent[] }) {
   const select = useStore((s) => s.select);
   const flyTo = useStore((s) => s.flyTo);
@@ -83,58 +84,82 @@ function Summary({ events }: { events: LiveEvent[] }) {
     let largest: LiveEvent | null = null;
     let reviewed = 0;
     let tsunami = 0;
+    let m45 = 0;
     for (const e of events) {
       depth[depthClass(e.depth)]++;
       if (e.mag !== null && (!largest || e.mag > (largest.mag ?? -9))) largest = e;
       if (e.status === "reviewed") reviewed++;
       if (e.tsunami) tsunami++;
+      if ((e.mag ?? 0) >= 4.5) m45++;
     }
-    return { depth, largest, reviewed, tsunami };
+    return { depth, largest, reviewed, tsunami, m45 };
   }, [events]);
   if (!events.length) return null;
-  const max = Math.max(1, ...Object.values(stats.depth));
+  const reviewedPct = (stats.reviewed / events.length) * 100;
+  const [near, main] = stats.largest ? splitPlace(stats.largest.place) : [null, ""];
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 border border-line">
-        <div className="border-r border-line p-3">
+    <div className="space-y-5">
+      <div className="well grid grid-cols-2">
+        <div className="border-r border-white/[0.06] p-3">
           <p className="text-[11px] text-dim">Earthquakes</p>
-          <p className="num text-xl text-white">{events.length.toLocaleString("en-US")}</p>
+          <AnimatedNumber value={events.length} className="num mt-0.5 block text-2xl font-light tracking-tight text-white" />
+          <p className="num mt-0.5 text-[11px] text-silver">{stats.m45.toLocaleString("en-US")} at M4.5+</p>
         </div>
         <div className="p-3">
           <p className="text-[11px] text-dim">Reviewed by an analyst</p>
-          <p className="num text-xl text-white">{Math.round((stats.reviewed / events.length) * 100)}%</p>
+          <AnimatedNumber value={reviewedPct} format={pct} className="num mt-0.5 block text-2xl font-light tracking-tight text-white" />
+          <span className="mt-2 block h-[3px] bg-white/[0.06]" aria-hidden="true">
+            <motion.span className="block h-full bg-cyan/80" initial={{ width: 0 }} animate={{ width: `${reviewedPct}%` }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+          </span>
         </div>
         {stats.largest && (
           <button
             type="button"
             onClick={() => {
               select({ kind: "live", id: stats.largest!.id });
-              flyTo(stats.largest!.lat, stats.largest!.lon, 2, 1.3);
+              flyTo(stats.largest!.lat, stats.largest!.lon, 2.3, 1.3);
             }}
-            className="col-span-2 flex items-center gap-3 border-t border-line p-3 text-left hover:bg-white/5"
+            onMouseEnter={() => useStore.setState({ hoverLive: stats.largest!.id })}
+            onMouseLeave={() => useStore.setState({ hoverLive: null })}
+            className="feed-row col-span-2 flex items-center gap-3 border-t border-white/[0.06] p-3 text-left"
           >
-            <MagBadge mag={stats.largest.mag} size="sm" />
+            <MagMeter mag={stats.largest.mag} />
             <span className="min-w-0">
-              <span className="block text-[11px] text-dim">Largest</span>
-              <span className="block truncate text-sm text-white">{stats.largest.place}</span>
+              <span className="block text-[11px] text-dim">Largest{near ? `, ${near}` : ""}</span>
+              <span className="block truncate text-sm text-white">{main}</span>
             </span>
           </button>
         )}
       </div>
       <div>
         <SectionTitle>Depth</SectionTitle>
-        <ul className="space-y-1.5">
-          {DEPTH_BANDS.map((b) => (
-            <li key={b.id} className="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-2 text-xs">
-              <span className="text-silver">
-                {b.label} <span className="text-dim">{b.id === "deep" ? "300+" : `${b.min}–${b.max}`}</span>
-              </span>
-              <span className="h-1.5 bg-white/5">
-                <span className="block h-full bg-cyan/70" style={{ width: `${(stats.depth[b.id] / max) * 100}%` }} />
-              </span>
-              <span className="num text-right text-white">{stats.depth[b.id].toLocaleString("en-US")}</span>
-            </li>
-          ))}
+        <ul className="space-y-2.5">
+          {DEPTH_BANDS.map((b, i) => {
+            const n = stats.depth[b.id];
+            const share = (n / events.length) * 100;
+            return (
+              <li key={b.id} className="text-xs">
+                <span className="mb-1 flex items-baseline justify-between">
+                  <span className="flex items-center gap-2 text-silver">
+                    <span className="h-2 w-2 rotate-45" style={{ background: DEPTH_TONE[b.id] }} aria-hidden="true" />
+                    {b.label} <span className="text-dim">{b.id === "deep" ? "300+ km" : `${b.min}–${b.max} km`}</span>
+                  </span>
+                  <span className="num text-white">
+                    {n.toLocaleString("en-US")} <span className="text-dim">{Math.round(share)}%</span>
+                  </span>
+                </span>
+                <span className="block h-[5px] bg-white/[0.05]" aria-hidden="true">
+                  <motion.span
+                    className="block h-full"
+                    style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${DEPTH_TONE[b.id]} 35%, transparent), ${DEPTH_TONE[b.id]})` }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(share, n ? 1.5 : 0)}%` }}
+                    transition={{ duration: 0.9, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
       {stats.tsunami > 0 && (
@@ -158,9 +183,13 @@ function Controls() {
     <aside aria-label="Live feed controls" className="panel pointer-events-auto flex max-h-full w-[19rem] flex-col">
       <div className="space-y-5 overflow-y-auto scroll-thin p-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-lg font-medium text-white">
-            <span className="live-dot inline-block h-2 w-2 rounded-full bg-red" aria-hidden="true" /> Live earthquakes
-          </h1>
+          <p className="flex items-center gap-2.5 text-[10px] text-silver">
+            <span className="live-beacon" aria-hidden="true" />
+            <span className="wide font-medium text-red">Live</span>
+            <span className="h-px flex-1 bg-gradient-to-r from-red/40 to-transparent" aria-hidden="true" />
+            <span>USGS NEIC</span>
+          </p>
+          <h1 className="mt-3 text-xl font-medium tracking-tight text-white">Live earthquakes</h1>
           <p className="mt-1 text-xs leading-relaxed text-silver">
             Real-time data from the USGS National Earthquake Information Center. Recent solutions are often automatic and get revised as analysts review them.
           </p>
@@ -202,71 +231,12 @@ function Controls() {
   );
 }
 
-function FeedList() {
-  const events = useStore((s) => s.live);
-  const status = useStore((s) => s.feedStatus);
-  const feed = useStore((s) => s.feed);
-  const select = useStore((s) => s.select);
-  const flyTo = useStore((s) => s.flyTo);
-  const [sort, setSort] = useState<"time" | "mag">("time");
-  const now = useNow();
-  const sorted = useMemo(() => (sort === "time" ? events : [...events].sort((a, b) => (b.mag ?? -9) - (a.mag ?? -9))).slice(0, LIST_LIMIT), [events, sort]);
-
-  if (status.state === "ready" && !events.length)
-    return (
-      <div className="p-1 text-sm leading-relaxed text-silver">
-        <p className="text-white">
-          No {levelPhrase(feed.level)} in the {periodLabel(feed.period)}.
-        </p>
-        <p className="mt-1">That’s normal for short periods. Choose a longer period or a lower magnitude threshold to see more.</p>
-      </div>
-    );
-
-  return (
-    <div>
-      <SectionTitle aside={<Segmented label="Sort events" className="w-36" value={sort} onChange={setSort} options={[{ value: "time", label: "Newest" }, { value: "mag", label: "Largest" }]} />}>Activity</SectionTitle>
-      <ol className="-mx-1">
-        {sorted.map((e) => {
-          const isNew = status.since !== null && e.firstSeen > status.since;
-          return (
-            <li key={e.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  select({ kind: "live", id: e.id });
-                  flyTo(e.lat, e.lon, 2, 1.3);
-                }}
-                className="flex w-full items-center gap-3 px-1 py-2 text-left hover:bg-white/5"
-              >
-                <MagBadge mag={e.mag} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-white">{e.place}</span>
-                  <span className="block text-[11px] text-dim">
-                    {formatAgo(e.time, now)}, {e.depth.toFixed(0)} km deep
-                    {e.status !== "reviewed" && " · automatic"}
-                  </span>
-                </span>
-                {isNew && <span className="border border-cyan/60 px-1.5 py-0.5 text-[10px] text-cyan">New</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {events.length > LIST_LIMIT && (
-        <p className="mt-2 text-[11px] text-dim">
-          Listing {LIST_LIMIT} of {events.length.toLocaleString("en-US")}. Every event is on the globe.
-        </p>
-      )}
-      {status.fetched && <p className="sr-only">Times are relative to {formatUtc(now)}.</p>}
-    </div>
-  );
-}
-
 function Details() {
   const selected = useStore((s) => s.selected);
+  const now = useNow();
   return (
     <aside aria-label="Live activity" className="panel pointer-events-auto flex max-h-full w-[21rem] flex-col">
-      <div className="overflow-y-auto scroll-thin p-4">{selected ? <SelectionPanel /> : <FeedList />}</div>
+      <div className="overflow-y-auto scroll-thin p-4">{selected ? <SelectionPanel /> : <FeedList now={now} />}</div>
     </aside>
   );
 }

@@ -52,8 +52,9 @@ function SunDriver() {
       // Sun behind the planet, a thin crescent of daylight on one limb.
       sunDirection.copy(back).multiplyScalar(-0.93).addScaledVector(right, 0.36).normalize();
     } else {
-      // Key light from the upper left, slightly in front: the visible face is lit, with a soft terminator.
-      sunDirection.copy(back).multiplyScalar(0.62).addScaledVector(right, -0.62).addScaledVector(up, 0.48).normalize();
+      // Key light from the upper left and to the side: most of the face is lit, and the terminator, with
+      // city lights beyond it, crosses the right-hand limb.
+      sunDirection.copy(back).multiplyScalar(0.3).addScaledVector(right, -0.88).addScaledVector(up, 0.36).normalize();
     }
   });
   return null;
