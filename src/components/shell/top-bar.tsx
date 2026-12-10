@@ -59,7 +59,7 @@ function SoundControl() {
         className="flex h-9 items-center gap-2 border border-line px-2.5 text-xs text-silver transition-colors hover:border-line-strong hover:text-white"
       >
         {s.enabled ? <Volume2 size={15} className="text-cyan" /> : <VolumeX size={15} />}
-        <span className="hidden sm:inline">{s.enabled ? "Sound on" : "Sound off"}</span>
+        <span className="hidden whitespace-nowrap lg:inline">{s.enabled ? "Sound on" : "Sound off"}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)}>
         <Toggle label="Sound" checked={s.enabled} onChange={(v) => void sound.setEnabled(v)} />
@@ -167,7 +167,7 @@ export function TopBar() {
               key={n.href}
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={cn("group relative px-4 py-2 text-[13px] tracking-[0.01em] transition-colors duration-200", active ? "text-white" : "text-silver hover:text-white")}
+              className={cn("group relative whitespace-nowrap px-2.5 py-2 text-[13px] lg:px-4 tracking-[0.01em] transition-colors duration-200", active ? "text-white" : "text-silver hover:text-white")}
             >
               <span aria-hidden="true" className="absolute inset-x-2 inset-y-0.5 bg-white/[0.04] opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
               {n.label === "Live" && <span className="live-beacon relative mr-2 !h-1.5 !w-1.5 align-middle" aria-hidden="true" />}

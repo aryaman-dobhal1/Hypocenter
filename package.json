@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "test:e2e": "playwright test",
     "data:catalog": "node scripts/data/fetch-catalog.ts && node scripts/data/build-catalog.ts",
     "data:plates": "node scripts/data/build-plates.ts",

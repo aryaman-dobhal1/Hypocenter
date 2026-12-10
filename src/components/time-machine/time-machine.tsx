@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { PanelLeft, PanelRight, SlidersHorizontal, Info } from "lucide-react";
 import { useStore } from "@/state/store";
@@ -62,6 +62,13 @@ export function TimeMachine() {
   const [sheet, setSheet] = useState<"none" | "controls" | "details">("none");
   useShareLink();
 
+  // On narrow tablets two side panels would hide the globe: start with details closed.
+  useEffect(() => {
+    const w = window.innerWidth;
+    const { panels } = useStore.getState();
+    if (w >= 768 && w < 1100 && panels.left && panels.right) useStore.getState().set({ panels: { ...panels, right: false } });
+  }, []);
+
   // On phones, selecting an event opens the details sheet.
   useEffect(
     () =>
@@ -70,6 +77,20 @@ export function TimeMachine() {
       }),
     [],
   );
+
+  // The timeline's control row wraps on narrower screens; keep the side panels clear of it.
+  const timelineBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = timelineBox.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--timeline-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--timeline-h");
+    };
+  }, [story, introDone]);
 
   if (!introDone) return <Intro />;
   if (story) return <StoryPlayer key={story} id={story} />;
@@ -81,12 +102,12 @@ export function TimeMachine() {
       <div className="hidden md:block">
         <AnimatePresence>
           {panels.left && (
-            <motion.div key="left" {...slide(-24)} className="fixed bottom-[11.5rem] left-4 top-20 flex">
+            <motion.div key="left" {...slide(-24)} className="fixed left-4 top-20 flex" style={{ bottom: "calc(var(--timeline-h, 10.5rem) + 1.75rem)" }}>
               <LeftPanel />
             </motion.div>
           )}
           {panels.right && (
-            <motion.div key="right" {...slide(24)} className="fixed bottom-[11.5rem] right-4 top-20 flex">
+            <motion.div key="right" {...slide(24)} className="fixed right-4 top-20 flex" style={{ bottom: "calc(var(--timeline-h, 10.5rem) + 1.75rem)" }}>
               <RightPanel />
             </motion.div>
           )}
@@ -113,7 +134,7 @@ export function TimeMachine() {
             <PanelRight size={14} />
           </button>
         </div>
-        <motion.div {...slide(0)} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="fixed inset-x-4 bottom-4">
+        <motion.div ref={timelineBox} {...slide(0)} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="fixed inset-x-4 bottom-4">
           <Timeline />
         </motion.div>
       </div>

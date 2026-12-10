@@ -231,10 +231,10 @@ export function LiveView() {
   return (
     <>
       <div className="hidden md:block">
-        <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="fixed bottom-4 left-4 top-20 flex">
+        <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="fixed bottom-4 left-4 top-20 flex portrait:bottom-[34vh]">
           <Controls />
         </motion.div>
-        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="fixed bottom-4 right-4 top-20 flex">
+        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="fixed bottom-4 right-4 top-20 flex portrait:bottom-[34vh]">
           <Details />
         </motion.div>
       </div>

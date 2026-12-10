@@ -46,14 +46,14 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 | Investigation filters and search | Done | Magnitude, depth presets and sliders, region; search by archive name, region, coordinates, USGS id or place (Nominatim, on demand). |
 | Knowledge centre (`/learn`) | Done | Nine topics; magnitude comparator; Gutenberg–Richter breakdown computed from the catalogue. |
 | About and citations (`/about`) | Done | Sources, licences, ISC DOI, processing steps and counts, limits. |
-| Sound design | Done | Synthesised Web Audio (off until the user enables it): ambient bed, UI ticks, magnitude-scaled pulses. Not sonified data. |
-| Accessibility | Partial | Reduced motion, colour-blind palette, keyboard timeline, labelled controls, 2D fallback without WebGL 2. Needs a full screen-reader and focus-order audit. |
-| Visualisation modes | Partial | Colour by magnitude, depth or age; three lighting modes; pillars. The brief's ten modes (heatmap, energy, density and others) are not all built. |
+| Sound design | Done | Synthesised Web Audio (off until the user enables it): ambient bed, UI ticks, magnitude-scaled pulses. The timeline's Listen button sonifies playback: each M6+ event in the window plays a pentatonic note, pitch by depth, panned by longitude. |
+| Accessibility | Done | axe-core WCAG 2.1 A/AA checks pass on every route (`e2e/a11y.spec.ts`; the WebGL canvas is excluded). Dim text raised to 4.5:1. Reduced motion (OS setting or in-app) freezes ring pulses, embers and animated numbers. Segmented controls are keyboard radio groups (one tab stop, arrow keys). Colour-blind palette, keyboard timeline, 2D fallback without WebGL 2. Not done: a manual pass with a real screen reader. |
+| Visualisation modes | Partial | Colour by magnitude, depth or age; draw events as points, energy discs (area scales with radiated energy) or density glow; three lighting modes; pillars. Still missing from the brief's list: heatmap surface, plate-motion vectors and the remaining specialist modes. |
 | Comparison mode | Done | `/analytics` compares any two periods (rates, M6+/M7+, energy, mean depth, largest event, top regions) with links to each period on the globe; magnitude comparator on `/learn`. |
 | Analytics (D3) | Done | `/analytics`: yearly counts, M6+ and M7+ as small multiples, energy per year, depth histogram (log scale, fixed-depth bins flagged), period comparison. Aftershock and Gutenberg–Richter charts elsewhere. |
 | Camera tours and story mode | Done | Four guided tours (Ring of Fire, fifty years, India, slabs) with narrated steps, timed replays, cutaways and markers; keyboard controls; `?tour=<id>` links. |
-| Extras: replay, daily, discovery, quiz, detective, watchlist, sonification | Partial | Done: share links, On this day (time machine), watched places with rings and opt-in notifications (live). Not built: quiz, detective, sonification, discovery. |
-| End-to-end tests | Not started | Unit tests cover geo, seismology, the catalogue codec, feed validation and archive helpers (`npm test`). |
+| Extras: replay, daily, discovery, quiz, detective, watchlist, sonification | Partial | Done: share links, On this day (time machine), watched places with rings and opt-in notifications (live), Learn quiz (fixed questions plus questions drawn from the real archive), sonified playback. Not built: detective, discovery. |
+| End-to-end tests | Done | Playwright (`npm run e2e` or `npx playwright test`): every route loads without errors; time machine, marker styles and share links; live feed, tabs, watchlist persistence and the event page against mocked USGS responses; the quiz. Unit tests (`npm test`) cover geo, seismology, the catalogue codec, feed validation, archive helpers, event detail parsing, On this day, watchlist and quiz. |
 
 ## Known issues
 

@@ -71,12 +71,16 @@ function Trends({ agg }: { agg: Aggregates }) {
   return (
     <section className="border-t border-line py-8">
       <h2 className="mb-1 text-lg font-medium text-white">Earthquakes per year</h2>
-      <p className="mb-5 max-w-3xl text-sm leading-relaxed text-silver">
+      {!agg.complete ? (
+        <p className="mb-5 max-w-3xl text-sm leading-relaxed text-silver">The comparison between 1975–1999 and the years since 2000 appears once every year has loaded.</p>
+      ) : (
+        <p className="mb-5 max-w-3xl text-sm leading-relaxed text-silver">
         M4.5+ earthquakes went from {fmt(early.perYear)} a year in 1975–1999 to {fmt(late.perYear)} a year since 2000, while M7+ averaged {fmt(early.m7PerYear, 1)} and {fmt(late.m7PerYear, 1)}.{" "}
         {flat
           ? "Most of the rise in smaller events reflects denser seismic networks detecting more of them; large earthquakes, recorded reliably throughout, show no comparable increase."
           : "Part of the change in smaller events reflects denser seismic networks; differences in large-event rates over a few decades are within natural variability."}
-      </p>
+        </p>
+      )}
       <div className="grid gap-8 lg:grid-cols-3">
         <Figure title="M4.5 and above">
           <BarChart label="Earthquakes of M4.5 and above per year" bars={yearBars(agg, (y) => y.count, "earthquakes")} xTick={evenYear} />
