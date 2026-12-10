@@ -10,6 +10,7 @@ import { cameraRef } from "@/components/globe/camera-rig";
 import { magColor } from "@/components/archive/aftershock-chart";
 import { FLAG_ISC } from "@/lib/catalog/format";
 import { amplitudeRatio, energyRatio } from "@/lib/seismo";
+import { Quiz } from "./quiz";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const OFFSET = -0.5;
@@ -133,6 +134,7 @@ const TOPICS: [string, string][] = [
   ["aftershocks", "Aftershocks"],
   ["prediction", "Can earthquakes be predicted?"],
   ["safety", "When the ground shakes"],
+  ["quiz", "Test yourself"],
 ];
 
 export function Learn() {
@@ -261,6 +263,11 @@ export function Learn() {
               If you are on the coast and feel a strong or long earthquake, or see the sea suddenly draw back, <strong>move to high ground immediately</strong>. Don’t wait for an official warning: the first tsunami wave can arrive within minutes.
             </p>
             <p className="text-[11px] text-dim">Follow the guidance of your local emergency management agency; it knows your local hazards.</p>
+          </Topic>
+
+          <Topic id="quiz" title="Test yourself">
+            <p>Eight questions on the ideas above, some comparing real earthquakes from the archive. Each new round mixes them differently.</p>
+            <Quiz />
           </Topic>
         </div>
 

@@ -82,6 +82,8 @@ type State = {
   hoverLive: string | null;
   /** Catalogue event under the pointer in a side-panel list, highlighted on the globe. */
   hoverCatalog: number | null;
+  /** Play M6+ events as notes while the time machine plays. */
+  sonify: boolean;
 };
 
 type Actions = {
@@ -132,6 +134,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   watchNotify: false,
   hoverLive: null,
   hoverCatalog: null,
+  sonify: false,
 
   set: (p) => set(p),
   setFilter: (p) => set({ filter: { ...get().filter, ...p } }),

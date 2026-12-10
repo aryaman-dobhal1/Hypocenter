@@ -12,6 +12,7 @@ import { Intro } from "./intro";
 import { LeftPanel } from "./left-panel";
 import { RightPanel } from "./right-panel";
 import { Timeline } from "./timeline";
+import { Sonifier } from "./sonifier";
 import { StoryPlayer } from "@/components/stories/story-player";
 import { cn } from "@/lib/cn";
 
@@ -75,6 +76,7 @@ export function TimeMachine() {
 
   return (
     <>
+      <Sonifier />
       {/* Desktop and tablet */}
       <div className="hidden md:block">
         <AnimatePresence>

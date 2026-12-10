@@ -185,6 +185,40 @@ class SoundEngine {
   }
 
   /** A soft low thump, scaled by magnitude. Used for new live events and major playback events. */
+  /**
+   * One earthquake as a note, for sonified playback. Pitch follows depth on a pentatonic scale (shallow
+   * high, deep low), loudness and length follow magnitude, and stereo position follows longitude.
+   */
+  quake(mag: number, depthKm: number, lon: number, delay = 0) {
+    if (!this.settings.enabled || !this.ctx || !this.uiBus) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + delay;
+    const scale = [0, 2, 4, 7, 9];
+    const step = Math.round((1 - Math.min(1, Math.max(0, depthKm) / 650)) * 14);
+    const freq = 110 * 2 ** ((Math.floor(step / 5) * 12 + scale[step % 5]) / 12);
+    const len = 0.35 + Math.max(0, mag - 6) * 0.7;
+    const peak = Math.min(0.32, 0.06 + Math.max(0, mag - 6) * 0.09);
+    const o = ctx.createOscillator();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, t);
+    const sub = ctx.createOscillator();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(freq / 2, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    const pan = ctx.createStereoPanner();
+    pan.pan.setValueAtTime(Math.max(-1, Math.min(1, lon / 180)), t);
+    o.connect(g);
+    sub.connect(g);
+    g.connect(pan).connect(this.uiBus);
+    for (const osc of [o, sub]) {
+      osc.start(t);
+      osc.stop(t + len + 0.05);
+    }
+  }
+
   pulse(mag = 5) {
     if (!this.settings.enabled || !this.ctx || !this.uiBus) return;
     const t = this.ctx.currentTime;

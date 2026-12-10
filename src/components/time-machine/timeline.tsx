@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { AudioLines, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { SPANS, SPEEDS, useStore } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
 import { CATALOG_START_DAY, dayFromIso, formatDay, isoDate, yearStartDay } from "@/lib/time";
@@ -173,6 +173,25 @@ function Strip() {
   );
 }
 
+/** Hear history: M6+ earthquakes as notes during playback. Turning it on also turns sound on. */
+function SonifyToggle() {
+  const on = useStore((s) => s.sonify);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title="Hear each M6+ earthquake as playback passes it: pitch shows depth (deep is low), loudness shows magnitude, left and right follow longitude"
+      onClick={() => {
+        if (!on && !sound.settings.enabled) void sound.setEnabled(true);
+        useStore.setState({ sonify: !on });
+      }}
+      className={cn("ml-1 flex h-9 items-center gap-1.5 border px-2.5 text-xs transition-colors", on ? "border-cyan/70 bg-cyan/10 text-cyan" : "border-line text-silver hover:border-line-strong hover:text-white")}
+    >
+      <AudioLines size={14} /> <span className="hidden lg:inline">{on ? "Listening" : "Listen"}</span>
+    </button>
+  );
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Jump to the end of a chosen month: quicker than the date field for travelling decades. */
@@ -266,6 +285,7 @@ export function Timeline({ compact }: { compact?: boolean }) {
           <button type="button" aria-label="Jump to now" onClick={() => set({ head: now, playing: false })} className="grid h-9 w-9 place-items-center text-silver hover:text-white">
             <SkipForward size={16} />
           </button>
+          <SonifyToggle />
         </div>
 
         {!compact && (
