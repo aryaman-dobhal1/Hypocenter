@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownToLine, ChevronDown, Crosshair, Route, RotateCcw, X } from "lucide-react";
 import { TourList } from "@/components/stories/story-player";
-import { useStore, type ColorMode, type Lighting } from "@/state/store";
+import { useStore, type ColorMode, type Lighting, type MarkerStyle } from "@/state/store";
 import { useCatalog } from "@/components/shell/experience";
 import { Button, SectionTitle, Segmented, Toggle } from "@/components/ui/controls";
 import { SECTION_PRESETS, WHY_DEPTH } from "@/lib/sections";
@@ -21,6 +21,35 @@ const DEPTHS = [
   { id: "deep", label: "300+", min: 300, max: 1000 },
 ] as const;
 
+const fill = (v: number, min: number, max: number) => ({ "--fill": `${((v - min) / (max - min)) * 100}%` }) as React.CSSProperties;
+
+/** Panel heading: what the time machine holds, and how much of it has arrived. */
+function Header() {
+  const { catalog } = useCatalog();
+  const loaded = useStore((s) => s.loaded);
+  const done = loaded.totalYears > 0 && loaded.years >= loaded.totalYears;
+  const pct = loaded.totalYears ? (loaded.years / loaded.totalYears) * 100 : 0;
+  return (
+    <div>
+      <p className="flex items-center gap-2.5 text-[10px] text-silver">
+        <span className="h-2 w-2 rotate-45 border border-cyan" aria-hidden="true" />
+        <span className="wide font-medium text-cyan">Time machine</span>
+        <span className="h-px flex-1 bg-gradient-to-r from-cyan/40 to-transparent" aria-hidden="true" />
+        <span>USGS · ISC</span>
+      </p>
+      <h1 className="mt-3 text-xl font-medium tracking-tight text-white">Fifty years of earthquakes</h1>
+      <p className="num mt-1 text-xs text-silver">
+        {catalog ? `${catalog.total.toLocaleString("en-US")} events, ${catalog.index.firstYear} to today` : "Loading the catalogue…"}
+      </p>
+      {!done && (
+        <span className="mt-2 block h-[2px] overflow-hidden bg-white/[0.06]" role="progressbar" aria-label="Catalogue loading" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          <span className="block h-full bg-cyan transition-[width] duration-500" style={{ width: `${Math.max(3, pct)}%` }} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Filters() {
   const f = useStore((s) => s.filter);
   const setFilter = useStore((s) => s.setFilter);
@@ -32,11 +61,11 @@ function Filters() {
       <div className="grid grid-cols-2 gap-3">
         <label className="text-[11px] text-dim">
           Minimum
-          <input type="range" className="slider w-full" min={2} max={8} step={0.1} value={Math.max(2, f.minMag)} onChange={(e) => setFilter({ minMag: Number(e.target.value) })} />
+          <input type="range" className="slider w-full" style={fill(Math.max(2, f.minMag), 2, 8)} min={2} max={8} step={0.1} value={Math.max(2, f.minMag)} onChange={(e) => setFilter({ minMag: Number(e.target.value) })} />
         </label>
         <label className="text-[11px] text-dim">
           Maximum
-          <input type="range" className="slider w-full" min={5} max={10} step={0.1} value={f.maxMag} onChange={(e) => setFilter({ maxMag: Number(e.target.value) })} />
+          <input type="range" className="slider w-full" style={fill(f.maxMag, 5, 10)} min={5} max={10} step={0.1} value={f.maxMag} onChange={(e) => setFilter({ maxMag: Number(e.target.value) })} />
         </label>
       </div>
 
@@ -54,11 +83,11 @@ function Filters() {
         <div className="mt-2 grid grid-cols-2 gap-3">
           <label className="text-[11px] text-dim">
             From <span className="num">{Math.max(0, f.minDepth)} km</span>
-            <input type="range" className="slider w-full" min={0} max={700} step={10} value={Math.max(0, f.minDepth)} onChange={(e) => setFilter({ minDepth: Number(e.target.value) === 0 ? -10 : Number(e.target.value) })} />
+            <input type="range" className="slider w-full" style={fill(Math.max(0, f.minDepth), 0, 700)} min={0} max={700} step={10} value={Math.max(0, f.minDepth)} onChange={(e) => setFilter({ minDepth: Number(e.target.value) === 0 ? -10 : Number(e.target.value) })} />
           </label>
           <label className="text-[11px] text-dim">
             To <span className="num">{f.maxDepth >= 1000 ? "700+" : f.maxDepth} km</span>
-            <input type="range" className="slider w-full" min={10} max={710} step={10} value={Math.min(710, f.maxDepth)} onChange={(e) => setFilter({ maxDepth: Number(e.target.value) >= 710 ? 1000 : Number(e.target.value) })} />
+            <input type="range" className="slider w-full" style={fill(Math.min(710, f.maxDepth), 10, 710)} min={10} max={710} step={10} value={Math.min(710, f.maxDepth)} onChange={(e) => setFilter({ maxDepth: Number(e.target.value) >= 710 ? 1000 : Number(e.target.value) })} />
           </label>
         </div>
       </div>
@@ -77,6 +106,7 @@ function Filters() {
 
 function ViewControls() {
   const colorMode = useStore((s) => s.colorMode);
+  const markerStyle = useStore((s) => s.markerStyle);
   const lighting = useStore((s) => s.lighting);
   const layers = useStore((s) => s.layers);
   const set = useStore((s) => s.set);
@@ -97,6 +127,26 @@ function ViewControls() {
             { value: "age", label: "Age" },
           ]}
         />
+      </div>
+      <div>
+        <SectionTitle>Draw events as</SectionTitle>
+        <Segmented<MarkerStyle>
+          label="Draw events as"
+          value={markerStyle}
+          onChange={(v) => set({ markerStyle: v })}
+          options={[
+            { value: "points", label: "Points", title: "Size grows with magnitude" },
+            { value: "energy", label: "Energy", title: "Size follows the energy each earthquake released" },
+            { value: "density", label: "Density", title: "A heatmap of where earthquakes cluster" },
+          ]}
+        />
+        {markerStyle !== "points" && (
+          <p className="mt-2 text-[11px] leading-relaxed text-dim">
+            {markerStyle === "energy"
+              ? "Disc diameter grows tenfold for every two magnitude units (area ∝ energy^⅔, from log E = 1.5·M + 4.8). The largest earthquakes swamp everything else, as they do in the energy budget."
+              : "Every event adds a faint glow; brightness shows how many earthquakes overlap there, not how strong they were."}
+          </p>
+        )}
       </div>
       <div>
         <SectionTitle>Lighting</SectionTitle>
@@ -266,6 +316,7 @@ export function LeftPanel() {
   return (
     <aside aria-label="Explore controls" className="panel pointer-events-auto flex max-h-full w-[19rem] flex-col">
       <div className="space-y-5 overflow-y-auto scroll-thin p-4">
+        <Header />
         <SearchBox />
         <Tours />
         <OnThisDay />

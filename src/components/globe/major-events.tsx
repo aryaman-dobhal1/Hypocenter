@@ -46,6 +46,78 @@ function instanced(base: THREE.BufferGeometry, c: Columns) {
   return g;
 }
 
+const EMBERS_PER_EVENT = 14;
+
+// Embers: a few sparks drifting up each great (M7.5+) event's column, fading as they rise. One draw call.
+const emberVertex = /* glsl */ `
+attribute vec3 aDir;
+attribute float aDay;
+attribute float aMag;
+attribute float aSeed;
+uniform vec2 uWindow;
+uniform float uHead;
+uniform vec4 uMag;
+uniform vec4 uFocus;
+uniform float uTime;
+uniform float uReveal;
+uniform float uScale;
+varying float vA;
+varying float vHot;
+void main() {
+  bool vis = aDay >= uWindow.x && aDay <= uWindow.y && aDay <= uHead && aMag >= uMag.x && aMag <= uMag.y;
+  if (uFocus.w > -1.5 && dot(aDir, uFocus.xyz) < uFocus.w) vis = false;
+  if (!vis) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  float t = fract(uTime * (0.05 + 0.04 * fract(aSeed * 7.3)) + aSeed);
+  float mx = max(aMag - 6.0, 0.0);
+  float h = 0.003 + t * (0.016 * mx * mx + 0.02);
+  vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), aDir) + vec3(1e-5, 0.0, 0.0));
+  vec3 north = cross(aDir, east);
+  float ang = aSeed * 40.0 + t * 3.0;
+  float rr = 0.004 * (0.4 + fract(aSeed * 13.1)) * (1.0 + t);
+  vec3 p = aDir * (1.0 + h) + (east * cos(ang) + north * sin(ang)) * rr;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = (1.6 + 1.4 * fract(aSeed * 3.7)) * uScale * uReveal;
+  vA = sin(t * 3.14159) * 0.75 * uReveal;
+  vHot = aMag >= 8.0 ? 1.0 : 0.0;
+}`;
+const emberFragment = /* glsl */ `
+varying float vA;
+varying float vHot;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  vec3 c = mix(vec3(1.0, 0.6, 0.3), vec3(1.0, 0.35, 0.4), vHot);
+  gl_FragColor = vec4(c, smoothstep(1.0, 0.0, d) * vA);
+}`;
+
+function embers(c: Columns) {
+  const idx: number[] = [];
+  for (let i = 0; i < c.count; i++) if (c.mag[i] / 100 >= 7.5) idx.push(i);
+  const n = idx.length * EMBERS_PER_EVENT;
+  const dir = new Float32Array(n * 3);
+  const day = new Float32Array(n);
+  const mag = new Float32Array(n);
+  const seed = new Float32Array(n);
+  idx.forEach((i, k) => {
+    const v = toVec(c.lat[i], c.lon[i]);
+    for (let j = 0; j < EMBERS_PER_EVENT; j++) {
+      const o = k * EMBERS_PER_EVENT + j;
+      dir.set(v, o * 3);
+      day[o] = c.time[i] / 86400;
+      mag[o] = c.mag[i] / 100;
+      seed[o] = (j + 0.5) / EMBERS_PER_EVENT + ((i * 0.618) % 1) * 0.1;
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(dir, 3));
+  g.setAttribute("aDir", new THREE.BufferAttribute(dir, 3));
+  g.setAttribute("aDay", new THREE.BufferAttribute(day, 1));
+  g.setAttribute("aMag", new THREE.BufferAttribute(mag, 1));
+  g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  return g;
+}
+
 export function MajorEvents() {
   const [cols, setCols] = useState<Columns | null>(null);
   const show = useStore((s) => s.layers.pillars && s.section === null);
@@ -88,6 +160,20 @@ export function MajorEvents() {
     [],
   );
 
+  const sparks = useMemo(() => (cols ? embers(cols) : null), [cols]);
+  const emberMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: emberVertex,
+        fragmentShader: emberFragment,
+        uniforms: dataUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  );
+  useEffect(() => () => sparks?.dispose(), [sparks]);
   useEffect(() => () => pillars?.dispose(), [pillars]);
   useEffect(() => () => rings?.dispose(), [rings]);
 
@@ -95,6 +181,7 @@ export function MajorEvents() {
   return (
     <>
       {show && <mesh geometry={pillars} material={pillarMat} frustumCulled={false} renderOrder={6} />}
+      {show && sparks && <points geometry={sparks} material={emberMat} frustumCulled={false} renderOrder={7} />}
       <mesh geometry={rings} material={ringMat} frustumCulled={false} renderOrder={7} />
     </>
   );

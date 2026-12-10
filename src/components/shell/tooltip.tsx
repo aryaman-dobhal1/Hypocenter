@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useStore } from "@/state/store";
 import type { Catalog } from "@/lib/catalog/catalog";
 import { formatUtc } from "@/lib/time";
-import { MagBadge } from "@/components/ui/mag-badge";
+import { MagMeter, splitPlace } from "@/components/live/feed";
+import { depthClass } from "@/lib/seismo";
 
 /** Custom tooltip that follows the pointer over the globe. */
 export function Tooltip({ catalog }: { catalog: Catalog | null }) {
@@ -43,19 +44,26 @@ export function Tooltip({ catalog }: { catalog: Catalog | null }) {
     depth = e.depth;
     where = e.place;
   }
+  const [near, main] = splitPlace(where);
   const flip = typeof window !== "undefined" && hovered.x > window.innerWidth - 300;
   return (
     <div
+      key={key}
       role="tooltip"
-      className="panel pointer-events-none fixed z-50 w-64 px-3 py-2.5"
+      className="panel tooltip-in pointer-events-none fixed z-50 w-64 bg-obsidian/80 px-3 py-2.5"
       style={{ left: flip ? hovered.x - 272 : hovered.x + 16, top: hovered.y + 14 }}
     >
-      <div className="flex items-center gap-2.5">
-        <MagBadge mag={mag} />
-        <p className="min-w-0 truncate text-sm text-white">{where}</p>
+      <div className="flex items-center gap-3">
+        <MagMeter mag={mag} />
+        <p className="min-w-0 text-sm leading-snug text-white">
+          {near && <span className="block text-[10px] text-dim">{near}</span>}
+          <span className="block truncate">{main}</span>
+        </p>
       </div>
-      <p className="num mt-1.5 text-xs text-silver">{formatUtc(time)}</p>
-      <p className="num text-xs text-dim">Depth {depth.toFixed(0)} km</p>
+      <p className="num mt-2 border-t border-white/[0.06] pt-1.5 text-[11px] text-silver">{formatUtc(time)}</p>
+      <p className="num text-[11px] text-dim">
+        {depth.toFixed(0)} km deep, {depthClass(depth)}
+      </p>
     </div>
   );
 }

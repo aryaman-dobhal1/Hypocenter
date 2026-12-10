@@ -209,9 +209,11 @@ uniform float uSectionMix;
 uniform vec4 uFocus;       // focus direction xyz, cos(radius); w = -2 disables
 uniform float uSelected;
 uniform float uHovered;
+uniform float uStyle;      // 0 points, 1 energy, 2 density
 varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
+varying float vSoft;
 
 void main() {
   bool vis = aMag > 0.1 && aDay >= uWindow.x && aDay <= uWindow.y
@@ -253,6 +255,21 @@ void main() {
   a = mix(a, min(1.0, a + 0.45), sparse);
   if (uMode > 1.5) a *= mix(1.0, 0.35, ageT);
   vAlpha = clamp(a + fresh * 0.5, 0.0, 1.0) * uReveal;
+  vSoft = 0.0;
+  if (uStyle > 0.5 && uStyle < 1.5 && !(sel || hov)) {
+    // Energy: sprite area follows radiated energy to the 2/3 power (diameter ∝ 10^(0.5·M)), so one M9
+    // outweighs tens of thousands of M4.5s, as it does in the record.
+    float e = min(150.0, 1.6 * pow(10.0, 0.5 * (aMag - 4.5))) * (1.0 + sparse);
+    gl_PointSize = max(1.0, e) * uScale * uReveal;
+    vAlpha = (aMag >= 7.0 ? 0.42 : aMag >= 6.0 ? 0.26 : 0.16) * uReveal;
+    vSoft = 0.5;
+  } else if (uStyle > 1.5 && !(sel || hov)) {
+    // Density: wide, faint, additive splats that build up where events cluster.
+    gl_PointSize = 16.0 * (1.0 + 2.5 * sparse) * uScale * uReveal;
+    vColor = mix(vec3(1.0, 0.36, 0.1), vec3(1.0, 0.7, 0.3), smoothstep(5.5, 7.5, aMag));
+    vAlpha = (0.05 + 0.3 * sparse) * uReveal;
+    vSoft = 1.0;
+  }
   vRing = (sel || hov) ? 1.0 : 0.0;
   if (sel || hov) { vColor = vec3(1.0); vAlpha = 1.0; }
 }`;
@@ -261,10 +278,18 @@ export const pointsFragment = /* glsl */ `
 varying vec3 vColor;
 varying float vAlpha;
 varying float vRing;
+varying float vSoft;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d = length(c) * 2.0;
   if (d > 1.0) discard;
+  if (vSoft > 0.75) { gl_FragColor = vec4(vColor, exp(-d * d * 4.0) * vAlpha); return; }
+  if (vSoft > 0.25) {
+    // Energy discs: a filled disc with a brighter rim, so overlapping giants stay distinguishable.
+    float rim = smoothstep(0.86, 0.96, d) * (1.0 - smoothstep(0.96, 1.0, d));
+    gl_FragColor = vec4(vColor, (0.55 + rim * 1.4) * vAlpha);
+    return;
+  }
   float core = smoothstep(0.55, 0.0, d);
   float halo = smoothstep(1.0, 0.2, d) * 0.45;
   float a = (core + halo) * vAlpha;
@@ -341,15 +366,23 @@ uniform float uHead;
 uniform float uRingDays;
 uniform float uRingMin;
 uniform vec4 uFocus;
+uniform float uTime;
+uniform vec4 uMag;
 varying vec2 vLocal;
 varying float vT;
 varying float vMag;
+varying float vLoop;
 void main() {
   float age = uHead - aDay;
-  bool vis = aMag >= uRingMin && age >= 0.0 && age <= uRingDays && aDay >= uWindow.x && aDay <= uWindow.y;
-  if (uFocus.w > -1.5 && dot(aDir, uFocus.xyz) < uFocus.w) vis = false;
-  if (!vis) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vT = age / uRingDays;
+  bool inWin = age >= 0.0 && aDay >= uWindow.x && aDay <= uWindow.y && aMag >= uMag.x && aMag <= uMag.y;
+  // A shockwave as the event enters the window; afterwards great events (M7.5+) keep a slow, faint pulse.
+  bool shock = inWin && aMag >= uRingMin && age <= uRingDays;
+  bool loop = inWin && !shock && aMag >= 7.5;
+  if (uFocus.w > -1.5 && dot(aDir, uFocus.xyz) < uFocus.w) { shock = false; loop = false; }
+  if (!shock && !loop) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float seed = fract(sin(dot(aDir.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  vT = shock ? age / uRingDays : fract(uTime / 4.5 + seed);
+  vLoop = loop ? 1.0 : 0.0;
   vMag = aMag;
   float maxR = 0.03 + 0.03 * (aMag - 6.0);
   vec3 up = aDir;
@@ -364,11 +397,12 @@ export const ringFragment = /* glsl */ `
 varying vec2 vLocal;
 varying float vT;
 varying float vMag;
+varying float vLoop;
 void main() {
   float d = length(vLocal);
   float r = sqrt(vT);
   float band = smoothstep(0.06, 0.0, abs(d - r)) + 0.5 * smoothstep(0.04, 0.0, abs(d - r * 0.62));
-  float a = band * (1.0 - vT) * (1.0 - vT);
+  float a = band * (1.0 - vT) * (1.0 - vT) * mix(1.0, 0.32, vLoop);
   vec3 c = vMag >= 7.0 ? vec3(1.0, 0.25, 0.32) : vec3(1.0, 0.45, 0.22);
   gl_FragColor = vec4(c, a);
 }`;

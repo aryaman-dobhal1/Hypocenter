@@ -63,6 +63,10 @@ export type WindowStats = {
   topRegion: string | null;
   topRegionCount: number;
   perDay: number;
+  /** Counts by magnitude: under 4.5, 4.5–5, 5–6, 6–7, 7 and above. */
+  magBins: [number, number, number, number, number];
+  /** Counts by USGS depth class: shallow (0–70 km), intermediate (70–300), deep (300+). */
+  depthBins: [number, number, number];
 };
 
 type Listener = (e: { year: number; start: number; count: number }) => void;
@@ -209,6 +213,8 @@ export class Catalog {
     let strong = 0;
     let strongest = -1;
     let sum = 0;
+    const magBins: WindowStats["magBins"] = [0, 0, 0, 0, 0];
+    const depthBins: WindowStats["depthBins"] = [0, 0, 0];
     const byRegion = new Map<number, number>();
     for (const [a, b] of this.ranges(d0, d1)) {
       for (let i = a; i < b; i++) {
@@ -218,6 +224,9 @@ export class Catalog {
         const m = this.mag[i];
         sum += m;
         if (m >= 6) strong++;
+        magBins[m < 4.5 ? 0 : m < 5 ? 1 : m < 6 ? 2 : m < 7 ? 3 : 4]++;
+        const z = this.depth[i];
+        depthBins[z < 70 ? 0 : z < 300 ? 1 : 2]++;
         if (strongest < 0 || m > this.mag[strongest]) strongest = i;
         const r = this.region[i];
         byRegion.set(r, (byRegion.get(r) ?? 0) + 1);
@@ -236,6 +245,8 @@ export class Catalog {
       topRegion: top === null ? null : this.index.regions[top],
       topRegionCount: topCount,
       perDay: count / days,
+      magBins,
+      depthBins,
     };
   }
 

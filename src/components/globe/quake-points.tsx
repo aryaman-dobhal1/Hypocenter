@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useStore } from "@/state/store";
 import * as THREE from "three";
 import type { Catalog } from "@/lib/catalog/catalog";
 import { dataUniforms } from "./data-uniforms";
@@ -58,6 +60,15 @@ export function QuakePoints({ catalog }: { catalog: Catalog }) {
     for (const y of catalog.years) if (y.loaded) upload(y.start, y.count);
     return catalog.on(({ start, count }) => upload(start, count));
   }, [catalog, geometry]);
+
+  // The density heatmap accumulates light; the other styles draw over each other.
+  useFrame(() => {
+    const want = useStore.getState().markerStyle === "density" ? THREE.AdditiveBlending : THREE.NormalBlending;
+    if (material.blending !== want) {
+      material.blending = want;
+      material.needsUpdate = true;
+    }
+  });
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);

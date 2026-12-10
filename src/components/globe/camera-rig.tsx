@@ -35,16 +35,41 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
     return () => c.removeEventListener("controlstart", onStart);
   }, []);
 
-  // Flights requested through the store.
+  // Flights requested through the store. The camera orbits to the new point (an arc around the planet,
+  // never a straight line through it), pulling back first on long journeys so the move reads as travel.
   useEffect(() => {
     const c = ref.current;
     if (!c || !flight || cinematic.cameraLocked) return;
-    c.smoothTime = reduced ? 0 : (flight.duration ?? 0.9);
     const [x, y, z] = toVec(flight.lat, flight.lon, flight.distance);
-    void c.setLookAt(x, y, z, 0, 0, 0, !reduced).then(() => {
-      c.smoothTime = 0.35;
+    if (reduced) {
+      c.smoothTime = 0;
+      void c.setLookAt(x, y, z, 0, 0, 0, false);
+      return;
+    }
+    const dur = flight.duration ?? 0.9;
+    // Target angles, with azimuth chosen on the short way round from where the camera is now.
+    const cur = c.azimuthAngle;
+    let az = Math.atan2(x, z);
+    az = cur + ((((az - cur + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    const polar = Math.acos(Math.max(-1, Math.min(1, y / flight.distance)));
+    const turn = Math.hypot(az - cur, polar - c.polarAngle);
+    const far = turn > 0.9 ? Math.max(flight.distance, c.distance) + Math.min(1.6, turn * 0.6) : 0;
+    let cancelled = false;
+    c.smoothTime = dur;
+    void c.setTarget(0, 0, 0, true);
+    void Promise.all([c.rotateTo(az, polar, true), c.dollyTo(far || flight.distance, true)]).then(() => {
+      if (cancelled) return;
+      if (far) {
+        c.smoothTime = dur * 0.8;
+        return c.dollyTo(flight.distance, true);
+      }
+    }).then(() => {
+      if (!cancelled) c.smoothTime = 0.35;
     });
     idleSince.current = performance.now();
+    return () => {
+      cancelled = true;
+    };
   }, [flight, reduced]);
 
   // Frame the cut face when a section opens; pull back out when it closes.

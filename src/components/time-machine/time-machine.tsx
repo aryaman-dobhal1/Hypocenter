@@ -7,6 +7,7 @@ import { useStore } from "@/state/store";
 import { catalogRef } from "@/components/shell/experience";
 import { readShareParams } from "@/lib/share";
 import { cinematic } from "@/components/globe/cinematic";
+import { HOME } from "@/components/globe/camera-rig";
 import { Intro } from "./intro";
 import { LeftPanel } from "./left-panel";
 import { RightPanel } from "./right-panel";
@@ -29,6 +30,8 @@ function useShareLink() {
     cinematic.exposure = 1;
     cinematic.reveal = 1;
     useStore.setState({ introDone: true });
+    // Bring the planet in from the intro's far start position (a section link frames itself).
+    if (!useStore.getState().section) useStore.getState().flyTo(HOME.lat, HOME.lon, HOME.distance, 1.6);
     if (!event) return;
     let stop = false;
     const tryFind = async () => {

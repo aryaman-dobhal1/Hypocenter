@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ListFilter, RefreshCw, Waves } from "lucide-react";
 import { useStore } from "@/state/store";
 import { LEVELS, PERIODS, type LiveEvent } from "@/lib/live/feeds";
-import { DEPTH_BANDS, depthClass } from "@/lib/seismo";
+import { depthClass } from "@/lib/seismo";
 import { formatAgo } from "@/lib/time";
 import { useRouteMode } from "@/components/shell/use-route-mode";
 import { SelectionPanel } from "@/components/time-machine/right-panel";
@@ -16,6 +16,7 @@ import { isStale, retryFeed, useLiveFeed } from "./use-live-feed";
 import { useWatchlistStore, Watchlist } from "./watchlist";
 import { FeedList, MagMeter, splitPlace } from "./feed";
 import { AnimatedNumber } from "@/components/ui/animated-number";
+import { DepthBars } from "@/components/ui/depth-bars";
 
 
 /** Re-renders on an interval so "x min ago" labels stay honest. */
@@ -73,7 +74,6 @@ function FeedState() {
   );
 }
 
-const DEPTH_TONE: Record<string, string> = { shallow: "#ffa04d", intermediate: "var(--cyan)", deep: "var(--violet)" };
 const pct = (v: number) => `${Math.round(v)}%`;
 
 function Summary({ events }: { events: LiveEvent[] }) {
@@ -133,34 +133,7 @@ function Summary({ events }: { events: LiveEvent[] }) {
       </div>
       <div>
         <SectionTitle>Depth</SectionTitle>
-        <ul className="space-y-2.5">
-          {DEPTH_BANDS.map((b, i) => {
-            const n = stats.depth[b.id];
-            const share = (n / events.length) * 100;
-            return (
-              <li key={b.id} className="text-xs">
-                <span className="mb-1 flex items-baseline justify-between">
-                  <span className="flex items-center gap-2 text-silver">
-                    <span className="h-2 w-2 rotate-45" style={{ background: DEPTH_TONE[b.id] }} aria-hidden="true" />
-                    {b.label} <span className="text-dim">{b.id === "deep" ? "300+ km" : `${b.min}–${b.max} km`}</span>
-                  </span>
-                  <span className="num text-white">
-                    {n.toLocaleString("en-US")} <span className="text-dim">{Math.round(share)}%</span>
-                  </span>
-                </span>
-                <span className="block h-[5px] bg-white/[0.05]" aria-hidden="true">
-                  <motion.span
-                    className="block h-full"
-                    style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${DEPTH_TONE[b.id]} 35%, transparent), ${DEPTH_TONE[b.id]})` }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.max(share, n ? 1.5 : 0)}%` }}
-                    transition={{ duration: 0.9, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <DepthBars counts={[stats.depth.shallow, stats.depth.intermediate, stats.depth.deep]} />
       </div>
       {stats.tsunami > 0 && (
         <p className="flex gap-2 border border-cyan/40 bg-cyan/5 p-3 text-xs leading-relaxed text-white">

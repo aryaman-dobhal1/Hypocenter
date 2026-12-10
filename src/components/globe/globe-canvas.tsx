@@ -17,6 +17,7 @@ import { SectionView } from "./section";
 import { LiveLayer } from "./live-layer";
 import { ArchiveMarker } from "./archive-marker";
 import { WatchRings } from "./watch-rings";
+import { CatalogHighlight } from "./catalog-highlight";
 import { CameraRig, HOME } from "./camera-rig";
 import { Picker } from "./picker";
 import { DataUniformDriver } from "./data-uniforms";
@@ -75,6 +76,7 @@ function Scene({ catalog, reduced, dpr }: { catalog: Catalog | null; reduced: bo
       </Suspense>
       <SectionView />
       {catalog && showCatalog && <QuakePoints catalog={catalog} />}
+      {catalog && showCatalog && <CatalogHighlight catalog={catalog} />}
       {showCatalog && <MajorEvents />}
       {live && <LiveLayer />}
       {live && <WatchRings />}

@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowUpRight, ExternalLink, Link2, Radar, X } from "lucide-react";
 import { Locator } from "@/components/ui/locator";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { DepthBars } from "@/components/ui/depth-bars";
+import { motion } from "motion/react";
+import { cn } from "@/lib/cn";
 import { MagMeter, splitPlace } from "@/components/live/feed";
 import { magColor } from "@/components/archive/aftershock-chart";
 import { useStore } from "@/state/store";
@@ -14,7 +18,6 @@ import { formatLatLon } from "@/lib/geo";
 import { depthClass, energyFromMagnitude, formatScientific, magnitudeClass, momentFromMw } from "@/lib/seismo";
 import { usePlates } from "@/lib/plates";
 import { BOUNDARY_STYLE } from "@/components/globe/plates";
-import { MagBadge } from "@/components/ui/mag-badge";
 import { Button, SectionTitle } from "@/components/ui/controls";
 import { ARCHIVE } from "@/lib/archive/events";
 import { sound } from "@/lib/sound";
@@ -41,23 +44,6 @@ function useWindowStats() {
   return stats;
 }
 
-function Stat({ label, value, sub, onClick }: { label: string; value: React.ReactNode; sub?: React.ReactNode; onClick?: () => void }) {
-  const inner = (
-    <>
-      <dt className="text-[11px] text-dim">{label}</dt>
-      <dd className="num mt-0.5 truncate text-lg font-light text-white">{value}</dd>
-      {sub && <dd className="truncate text-[11px] text-silver">{sub}</dd>}
-    </>
-  );
-  return onClick ? (
-    <button type="button" onClick={onClick} className="min-w-0 bg-midnight px-3 py-2.5 text-left transition-colors hover:bg-midnight-3">
-      {inner}
-    </button>
-  ) : (
-    <div className="min-w-0 bg-midnight px-3 py-2.5">{inner}</div>
-  );
-}
-
 function WindowSummary() {
   const stats = useWindowStats();
   const { catalog } = useCatalog();
@@ -75,57 +61,164 @@ function WindowSummary() {
     };
   }, [catalog, top]);
 
-  if (!stats || !catalog) return <p className="text-sm text-dim">Loading the catalogue…</p>;
+  if (!stats || !catalog) return <LoadingCatalogue />;
   const { s } = stats;
   const pick = (i: number) => {
     select({ kind: "catalog", index: i });
-    flyTo(catalog.lat[i], catalog.lon[i], 2.0, 1.3);
+    flyTo(catalog.lat[i], catalog.lon[i], 2.2, 1.3);
     sound.select();
   };
+  const strongest = s.strongest;
+  const [near, main] = strongest >= 0 && places[strongest] ? splitPlace(places[strongest]) : [null, strongest >= 0 ? catalog.index.regions[catalog.region[strongest]] : ""];
   return (
     <div>
       <SectionTitle aside={loaded.years < loaded.totalYears && <span className="text-[10px] text-dim">partial: still loading</span>}>In this window</SectionTitle>
-      <dl className="grid grid-cols-2 gap-px border border-line bg-line">
-        <Stat
-          label="Earthquakes"
-          value={s.count.toLocaleString("en-US")}
-          sub={s.isc ? `${s.isc.toLocaleString("en-US")} small ones from ISC (India)` : `${s.perDay >= 10 ? s.perDay.toFixed(0) : s.perDay.toFixed(1)} per day`}
-        />
-        <Stat label="M6 and above" value={s.strong.toLocaleString("en-US")} sub="strong or larger" />
-        <Stat
-          label="Strongest"
-          value={s.strongest >= 0 ? `M${catalog.mag[s.strongest].toFixed(1)}` : "–"}
-          sub={s.strongest >= 0 ? formatDay(catalog.day[s.strongest]) : undefined}
-          onClick={s.strongest >= 0 ? () => pick(s.strongest) : undefined}
-        />
-        <Stat label="Mean magnitude" value={s.count ? s.meanMag.toFixed(2) : "–"} sub="of events shown" />
-        <div className="col-span-2 min-w-0 bg-midnight px-3 py-2.5">
-          <dt className="text-[11px] text-dim">Most active region</dt>
-          <dd className="truncate text-sm text-white">{s.topRegion ?? "–"}</dd>
-          {s.topRegion && <dd className="num text-[11px] text-silver">{s.topRegionCount.toLocaleString("en-US")} events, {((s.topRegionCount / Math.max(1, s.count)) * 100).toFixed(0)}% of the window</dd>}
+      <div className="well grid grid-cols-2">
+        <div className="border-r border-white/[0.06] p-3">
+          <p className="text-[11px] text-dim">Earthquakes</p>
+          <AnimatedNumber value={s.count} className="num mt-0.5 block text-2xl font-light tracking-tight text-white" />
+          <p className="num mt-0.5 truncate text-[11px] text-silver">
+            {s.isc ? `${s.isc.toLocaleString("en-US")} small ones from ISC` : `${s.perDay >= 10 ? s.perDay.toFixed(0) : s.perDay.toFixed(1)} per day`}
+          </p>
         </div>
-      </dl>
+        <div className="p-3">
+          <p className="text-[11px] text-dim">M6 and above</p>
+          <AnimatedNumber value={s.strong} className="num mt-0.5 block text-2xl font-light tracking-tight text-white" />
+          <p className="num mt-0.5 text-[11px] text-silver">mean magnitude {s.count ? s.meanMag.toFixed(2) : "–"}</p>
+        </div>
+        {strongest >= 0 && (
+          <button
+            type="button"
+            onClick={() => pick(strongest)}
+            onMouseEnter={() => useStore.setState({ hoverCatalog: strongest })}
+            onMouseLeave={() => useStore.setState({ hoverCatalog: null })}
+            className="feed-row col-span-2 flex items-center gap-3 border-t border-white/[0.06] p-3 text-left"
+          >
+            <MagMeter mag={catalog.mag[strongest]} />
+            <span className="min-w-0">
+              <span className="block text-[11px] text-dim">
+                Strongest, {formatDay(catalog.day[strongest])}
+              </span>
+              <span className="block truncate text-sm text-white">
+                {near && <span className="mr-1 text-[11px] text-dim">{near}</span>}
+                {main}
+              </span>
+            </span>
+          </button>
+        )}
+        <div className="col-span-2 border-t border-white/[0.06] p-3">
+          <p className="text-[11px] text-dim">Most active region</p>
+          <p className="truncate text-sm text-white">{s.topRegion ?? "–"}</p>
+          {s.topRegion && (
+            <>
+              <span className="mt-1.5 block h-[3px] bg-white/[0.06]" aria-hidden="true">
+                <motion.span className="block h-full bg-cyan/80" initial={{ width: 0 }} animate={{ width: `${(s.topRegionCount / Math.max(1, s.count)) * 100}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+              </span>
+              <p className="num mt-1 text-[11px] text-silver">
+                {s.topRegionCount.toLocaleString("en-US")} events, {((s.topRegionCount / Math.max(1, s.count)) * 100).toFixed(0)}% of the window
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {s.count > 0 && (
+        <div className="mt-5">
+          <SectionTitle>By magnitude</SectionTitle>
+          <MagBins bins={s.magBins} />
+        </div>
+      )}
+
+      {s.count > 0 && (
+        <div className="mt-5">
+          <SectionTitle>By depth</SectionTitle>
+          <DepthBars counts={s.depthBins} />
+        </div>
+      )}
 
       {stats.top.length > 0 && (
         <div className="mt-5">
           <SectionTitle>Strongest events</SectionTitle>
-          <ol className="space-y-px">
-            {stats.top.map((i) => (
-              <li key={i}>
-                <button type="button" onClick={() => pick(i)} className="flex w-full items-center gap-3 px-1 py-1.5 text-left transition-colors hover:bg-white/5">
-                  <MagBadge mag={catalog.mag[i]} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-white">{places[i] ?? catalog.index.regions[catalog.region[i]]}</span>
-                    <span className="num block text-[11px] text-dim">
-                      {formatDay(catalog.day[i])}, {catalog.depth[i].toFixed(0)} km deep
+          <ol className="-mx-2.5 divide-y divide-white/[0.04]">
+            {stats.top.map((i) => {
+              const [n, m] = places[i] ? splitPlace(places[i]) : [null, catalog.index.regions[catalog.region[i]]];
+              return (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => pick(i)}
+                    onMouseEnter={() => useStore.setState({ hoverCatalog: i })}
+                    onMouseLeave={() => useStore.setState({ hoverCatalog: null })}
+                    onFocus={() => useStore.setState({ hoverCatalog: i })}
+                    onBlur={() => useStore.setState({ hoverCatalog: null })}
+                    className={cn("feed-row flex w-full items-center gap-3 px-2.5 py-2 text-left", catalog.mag[i] >= 7 && "bg-gradient-to-r from-orange/[0.08] to-transparent")}
+                  >
+                    <MagMeter mag={catalog.mag[i]} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] text-white">
+                        {n && <span className="mr-1 text-[11px] text-dim">{n}</span>}
+                        {m}
+                      </span>
+                      <span className="num block text-[11px] text-dim">
+                        {formatDay(catalog.day[i])}, {catalog.depth[i].toFixed(0)} km deep
+                      </span>
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
+                  </button>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}
+    </div>
+  );
+}
+
+const MAG_BIN_LABELS = ["<4.5", "4.5–5", "5–6", "6–7", "7+"];
+const MAG_BIN_COLOR = ["var(--silver)", "#5fb8d6", "var(--cyan)", "var(--orange)", "var(--red)"];
+
+/** Counts per magnitude band. Log heights: each band holds roughly ten times fewer events than the last. */
+function MagBins({ bins }: { bins: readonly number[] }) {
+  const max = Math.max(1, ...bins);
+  return (
+    <div>
+      <div className="flex h-16 items-end gap-[3px]" role="img" aria-label={`Events by magnitude: ${bins.map((b, i) => `${MAG_BIN_LABELS[i]} ${b}`).join(", ")}`}>
+        {bins.map((b, i) => (
+          <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
+            <span className="num mb-1 text-[10px] text-silver">{b ? b.toLocaleString("en-US") : ""}</span>
+            <motion.span
+              className="block w-full"
+              style={{ background: MAG_BIN_COLOR[i], opacity: 0.85 }}
+              initial={false}
+              animate={{ height: b ? `${Math.max(4, (Math.log10(b + 1) / Math.log10(max + 1)) * 72)}%` : "2px" }}
+              transition={{ type: "spring", stiffness: 180, damping: 26 }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-[3px]">
+        {MAG_BIN_LABELS.map((l) => (
+          <span key={l} className="num flex-1 text-center text-[10px] text-dim">
+            M{l}
+          </span>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[10px] text-dim">Bar heights on a log scale.</p>
+    </div>
+  );
+}
+
+/** First-load state: the catalogue streams in year by year, newest first. */
+function LoadingCatalogue() {
+  const loaded = useStore((s) => s.loaded);
+  const pct = loaded.totalYears ? (loaded.years / loaded.totalYears) * 100 : 0;
+  return (
+    <div role="status">
+      <SectionTitle>In this window</SectionTitle>
+      <p className="text-sm text-silver">Loading the catalogue{loaded.totalYears ? `: ${loaded.years} of ${loaded.totalYears} years` : "…"}</p>
+      <span className="mt-2 block h-[3px] overflow-hidden bg-white/[0.06]">
+        <motion.span className="block h-full bg-cyan" animate={{ width: `${Math.max(4, pct)}%` }} transition={{ duration: 0.5 }} />
+      </span>
     </div>
   );
 }

@@ -172,8 +172,27 @@ body {
   }
 }
 
+/* Tooltips arrive with a short rise and fade. */
+.tooltip-in {
+  animation: tip-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes tip-in {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Route changes: the page's panels fade in over the globe (opacity only: a transform would break their fixed positioning). */
+.page-in {
+  animation: page-in 420ms ease-out;
+}
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-beacon::after { animation: none; opacity: 0; }
+  .tooltip-in, .page-in { animation: none; }
 }
 
 .hairline {
@@ -245,13 +264,27 @@ input[type="range"].slider {
   background: transparent;
   height: 18px;
 }
+/* --fill (0–100%) colours the track up to the thumb. */
 input[type="range"].slider::-webkit-slider-runnable-track {
   height: 2px;
-  background: var(--line-strong);
+  background: linear-gradient(90deg, rgb(0 217 255 / 0.75) var(--fill, 0%), var(--line-strong) var(--fill, 0%));
 }
 input[type="range"].slider::-moz-range-track {
   height: 2px;
-  background: var(--line-strong);
+  background: linear-gradient(90deg, rgb(0 217 255 / 0.75) var(--fill, 0%), var(--line-strong) var(--fill, 0%));
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+input[type="range"].slider:hover::-webkit-slider-thumb,
+input[type="range"].slider:focus-visible::-webkit-slider-thumb {
+  background: var(--cyan);
+  box-shadow: 0 0 0 4px rgb(0 217 255 / 0.15), 0 0 12px rgb(0 217 255 / 0.5);
+}
+input[type="range"].slider:hover::-moz-range-thumb,
+input[type="range"].slider:focus-visible::-moz-range-thumb {
+  background: var(--cyan);
+  box-shadow: 0 0 0 4px rgb(0 217 255 / 0.15), 0 0 12px rgb(0 217 255 / 0.5);
 }
 input[type="range"].slider::-webkit-slider-thumb {
   appearance: none;

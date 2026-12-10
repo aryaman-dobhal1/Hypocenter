@@ -7,6 +7,7 @@ import { sectionPlaneNormal, toVec, EARTH_RADIUS_KM } from "@/lib/geo";
 import { CATALOG_START_DAY } from "@/lib/time";
 
 const MODE = { magnitude: 0, depth: 1, age: 2 } as const;
+const STYLE = { points: 0, energy: 1, density: 2 } as const;
 
 /** Uniform objects shared by every event layer, so one update per frame reaches all of them. */
 export const dataUniforms = {
@@ -24,6 +25,7 @@ export const dataUniforms = {
   uSelected: { value: -1 },
   uHovered: { value: -1 },
   uTime: { value: 0 },
+  uStyle: { value: 0 },
   uRingDays: { value: 1 },
   uRingMin: { value: 6.5 },
   uIsc: { value: 1 },
@@ -56,6 +58,7 @@ export function DataUniformDriver() {
     u.uMag.value.set(f.minMag, f.maxMag, f.minDepth, f.maxDepth);
     u.uIsc.value = f.isc ? 1 : 0;
     u.uMode.value = MODE[s.colorMode];
+    u.uStyle.value = s.mode === "history" || s.mode === "archive" ? STYLE[s.markerStyle] : 0;
     u.uPalette.value = s.palette === "colorblind" ? 1 : 0;
     u.uReveal.value = cinematic.reveal;
     u.uTime.value = state.clock.elapsedTime;
