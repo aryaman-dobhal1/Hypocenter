@@ -10,6 +10,7 @@ import { SECTION_PRESETS, WHY_DEPTH } from "@/lib/sections";
 import { BOUNDARY_STYLE } from "@/components/globe/plates";
 import { HOME } from "@/components/globe/camera-rig";
 import { SearchBox } from "./search";
+import { OnThisDay } from "./on-this-day";
 import { cn } from "@/lib/cn";
 import { sound } from "@/lib/sound";
 
@@ -267,6 +268,7 @@ export function LeftPanel() {
       <div className="space-y-5 overflow-y-auto scroll-thin p-4">
         <SearchBox />
         <Tours />
+        <OnThisDay />
         <Filters />
         <div className="border-t border-line pt-4">
           <ViewControls />
