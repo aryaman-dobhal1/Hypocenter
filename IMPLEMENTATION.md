@@ -39,7 +39,9 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 
 | Area | Status | Notes |
 |---|---|---|
-| Live USGS feeds | Done | Hour/day/week/month × significant/4.5/2.5/all, polling at the feed's cadence, paused when hidden; loading, empty, stale and error states; origin vs first-seen time; pulses and sound for new arrivals. |
+| Live USGS feeds | Done | Hour/day/week/month × significant/4.5/2.5/all, polling at the feed's cadence, paused when hidden; loading, empty, stale and error states; origin vs first-seen time; pulses and sound for new arrivals. Activity histogram; Newest, Largest, Significant (USGS sig 600+, PAGER or tsunami flag) and Nearest orderings; list hover highlights the event on the globe; pulse rings on M5+. |
+| Event investigation (`/event?id=`) | Done | Any USGS event: magnitude, location, plate and nearest PB2002 boundary, depth explanation, USGS tectonic summary, moment tensor, ShakeMap, Did You Feel It?, PAGER, later M4.5+ events, 50 years of nearby catalogue history. Linked from every selected event. |
+| Place names | Done | 7,416 catalogue names that ComCat returns with “?” for non-ASCII letters are restored from GeoNames (`scripts/data/build-place-fixes.ts`); 38 without a confident match stay as published. |
 | Tectonic plates | Done | PB2002 boundaries by type, plate info panel with computed area, neighbours and boundary lengths. No absolute motion (not in the dataset). |
 | Investigation filters and search | Done | Magnitude, depth presets and sliders, region; search by archive name, region, coordinates, USGS id or place (Nominatim, on demand). |
 | Knowledge centre (`/learn`) | Done | Nine topics; magnitude comparator; Gutenberg–Richter breakdown computed from the catalogue. |
@@ -50,7 +52,7 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 | Comparison mode | Done | `/analytics` compares any two periods (rates, M6+/M7+, energy, mean depth, largest event, top regions) with links to each period on the globe; magnitude comparator on `/learn`. |
 | Analytics (D3) | Done | `/analytics`: yearly counts, M6+ and M7+ as small multiples, energy per year, depth histogram (log scale, fixed-depth bins flagged), period comparison. Aftershock and Gutenberg–Richter charts elsewhere. |
 | Camera tours and story mode | Done | Four guided tours (Ring of Fire, fifty years, India, slabs) with narrated steps, timed replays, cutaways and markers; keyboard controls; `?tour=<id>` links. |
-| Extras: replay, daily, discovery, quiz, detective, watchlist, sonification | Not started | Share links are done. |
+| Extras: replay, daily, discovery, quiz, detective, watchlist, sonification | Partial | Done: share links, On this day (time machine), watched places with rings and opt-in notifications (live). Not built: quiz, detective, sonification, discovery. |
 | End-to-end tests | Not started | Unit tests cover geo, seismology, the catalogue codec, feed validation and archive helpers (`npm test`). |
 
 ## Known issues
