@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { fetchFeed, PERIODS } from "@/lib/live/feeds";
 import { useStore } from "@/state/store";
 import { sound } from "@/lib/sound";
+import { watchHits } from "@/lib/live/watchlist";
+import type { LiveEvent } from "@/lib/live/feeds";
 
 /** When this page first received each event, kept for the whole visit so switching feeds doesn't reset it. */
 const firstSeen = new Map<string, number>();
@@ -60,6 +62,7 @@ export function useLiveFeed() {
         ].slice(-MAX_PULSES);
         useStore.setState({ live: res.events, pulses, feedStatus: { state: "ready", generated: res.generated, fetched: now, since, error: null, rejected: res.rejected } });
         if (fresh.length) sound.pulse(Math.max(...fresh.map((e) => e.mag ?? 2.5)));
+        if (fresh.length) alertWatched(fresh);
         first = false;
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
@@ -87,6 +90,26 @@ export function useLiveFeed() {
       window.removeEventListener("hypocenter:retry-feed", onRetry);
     };
   }, [period, level]);
+}
+
+/** Announces new events inside watched places: a screen-reader message, and a browser notification if enabled. */
+function alertWatched(fresh: LiveEvent[]) {
+  const { watch, watchNotify } = useStore.getState();
+  const seen = new Set<string>();
+  for (const { place, event, km } of watchHits(watch, fresh)) {
+    if (seen.has(event.id)) continue;
+    seen.add(event.id);
+    const mag = event.mag === null ? "Magnitude pending" : `M${event.mag.toFixed(1)}`;
+    const text = `${mag} earthquake ${Math.round(km)} km from ${place.name}: ${event.place}`;
+    window.dispatchEvent(new CustomEvent("hypocenter:watch-hit", { detail: { text } }));
+    if (watchNotify && "Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("Hypocenter", { body: text, tag: event.id });
+      } catch {
+        // Some browsers only allow notifications from a service worker; the on-page message still shows.
+      }
+    }
+  }
 }
 
 export const retryFeed = () => window.dispatchEvent(new Event("hypocenter:retry-feed"));

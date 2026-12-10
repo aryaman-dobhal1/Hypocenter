@@ -16,6 +16,7 @@ import { Plates } from "./plates";
 import { SectionView } from "./section";
 import { LiveLayer } from "./live-layer";
 import { ArchiveMarker } from "./archive-marker";
+import { WatchRings } from "./watch-rings";
 import { CameraRig, HOME } from "./camera-rig";
 import { Picker } from "./picker";
 import { DataUniformDriver } from "./data-uniforms";
@@ -75,6 +76,7 @@ function Scene({ catalog, reduced, dpr }: { catalog: Catalog | null; reduced: bo
       {catalog && showCatalog && <QuakePoints catalog={catalog} />}
       {showCatalog && <MajorEvents />}
       {live && <LiveLayer />}
+      {live && <WatchRings />}
       <ArchiveMarker />
       {plates && <Plates />}
       <CameraRig reduced={reduced} />

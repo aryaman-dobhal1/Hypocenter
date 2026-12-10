@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { NO_FILTER, type Filter } from "@/lib/catalog/catalog";
 import type { FeedLevel, FeedPeriod, LiveEvent } from "@/lib/live/feeds";
+import type { WatchPlace } from "@/lib/live/watchlist";
 import { dayOf, CATALOG_START_DAY } from "@/lib/time";
 
 export type ColorMode = "magnitude" | "depth" | "age";
@@ -70,6 +71,10 @@ type State = {
   pulses: { id: string; lat: number; lon: number; mag: number; at: number }[];
   panels: { left: boolean; right: boolean };
   now: number; // day, captured once on the client
+  /** Watched places for the live feed (localStorage, loaded on the live page). */
+  watch: WatchPlace[];
+  /** Browser notifications for new events inside a watched place (the user opted in). */
+  watchNotify: boolean;
 };
 
 type Actions = {
@@ -115,6 +120,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   pulses: [],
   panels: { left: true, right: true },
   now: PLACEHOLDER_DAY,
+  watch: [],
+  watchNotify: false,
 
   set: (p) => set(p),
   setFilter: (p) => set({ filter: { ...get().filter, ...p } }),

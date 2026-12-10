@@ -14,6 +14,7 @@ import { Segmented, SectionTitle } from "@/components/ui/controls";
 import { MagBadge } from "@/components/ui/mag-badge";
 import { cn } from "@/lib/cn";
 import { isStale, retryFeed, useLiveFeed } from "./use-live-feed";
+import { useWatchlistStore, Watchlist } from "./watchlist";
 
 const LIST_LIMIT = 250;
 
@@ -152,6 +153,7 @@ function Controls() {
   const feed = useStore((s) => s.feed);
   const set = useStore((s) => s.set);
   const events = useStore((s) => s.live);
+  const now = useNow();
   return (
     <aside aria-label="Live feed controls" className="panel pointer-events-auto flex max-h-full w-[19rem] flex-col">
       <div className="space-y-5 overflow-y-auto scroll-thin p-4">
@@ -176,6 +178,9 @@ function Controls() {
           {feed.level === "all" && feed.period === "month" && <p className="text-[11px] text-dim">This feed holds about ten thousand events and can take a few seconds to load.</p>}
         </div>
         <FeedState />
+        <div className="border-t border-line pt-4">
+          <Watchlist now={now} />
+        </div>
         <p className="flex items-center gap-3 text-[11px] text-dim">
           <span className="flex items-end gap-1" aria-hidden="true">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan" />
@@ -269,6 +274,7 @@ function Details() {
 export function LiveView() {
   const [sheet, setSheet] = useState(false);
   useLiveFeed();
+  useWatchlistStore();
   useRouteMode("live");
 
   useEffect(
