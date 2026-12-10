@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   HYPOCENTER design tokens
+   Obsidian space, midnight instruments. Cyan is the instrument
+   (selection, live signal, interaction); orange marks major
+   events and convergent boundaries; red is reserved for M7+.
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --obsidian: #05070b;
+  --midnight: #08101c;
+  --midnight-2: #0c1828;
+  --midnight-3: #13233a;
+  --line: rgb(150 180 220 / 0.12);
+  --line-strong: rgb(150 180 220 / 0.24);
+
+  --white: #f2f6fb;
+  --silver: #9eabbd;
+  --dim: #66748a;
+
+  --cyan: #00d9ff;
+  --orange: #ff6b35;
+  --red: #ff304f;
+  --amber: #ffc857;
+  --violet: #8a7dff;
+
+  --panel: rgb(8 14 26 / 0.72);
+}
+
+@theme inline {
+  --color-obsidian: var(--obsidian);
+  --color-midnight: var(--midnight);
+  --color-midnight-2: var(--midnight-2);
+  --color-midnight-3: var(--midnight-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-white: var(--white);
+  --color-silver: var(--silver);
+  --color-dim: var(--dim);
+  --color-cyan: var(--cyan);
+  --color-orange: var(--orange);
+  --color-red: var(--red);
+  --color-amber: var(--amber);
+  --color-violet: var(--violet);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--obsidian);
+  color: var(--white);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: rgb(0 217 255 / 0.3);
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Expanded capitals for instrument headings and the wordmark. */
+.wide {
+  font-stretch: 125%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.condensed {
+  font-stretch: 82%;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* In the components layer so per-use utilities (e.g. a more opaque bg-*) can override it. */
+@layer components {
+  /* Instrument panel: translucent midnight, hairline border, corner ticks. */
+  .panel {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  }
+  .panel::before,
+  .panel::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    pointer-events: none;
+    border-color: rgb(0 217 255 / 0.55);
+  }
+  .panel::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .panel::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+  }
+}
+
+.hairline {
+  border-color: var(--line);
+}
+
+/* Fine technical grid used behind charts and the intro. */
+.tech-grid {
+  background-image:
+    linear-gradient(to right, rgb(150 180 220 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(150 180 220 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Film grain over the whole experience: a static SVG noise tile, very faint. */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* One slow scan line across the intro title, nowhere else. */
+@keyframes scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+.scanline {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 22vh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgb(0 217 255 / 0.018) 80%, rgb(0 217 255 / 0.06) 99.5%, transparent);
+  animation: scan 9s linear infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 48 79 / 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgb(255 48 79 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 48 79 / 0);
+  }
+}
+.live-dot {
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+/* Thin custom scrollbars inside panels. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Range inputs styled as instrument sliders. */
+input[type="range"].slider {
+  appearance: none;
+  background: transparent;
+  height: 18px;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line-strong);
+}
+input[type="range"].slider::-moz-range-track {
+  height: 2px;
+  background: var(--line-strong);
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  background: var(--obsidian);
+  border: 1.5px solid var(--cyan);
+  transform: rotate(45deg);
+}
+input[type="range"].slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  background: var(--obsidian);
+  border: 1.5px solid var(--cyan);
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanline,
+  .live-dot {
+    animation: none;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--white);
+  color: var(--obsidian);
+}
+.skip-link:focus {
+  top: 12px;
+}

@@ -1,0 +1,273 @@
+"use client";
+
+import { ArrowDownToLine, Crosshair, RotateCcw, X } from "lucide-react";
+import { useStore, type ColorMode, type Lighting } from "@/state/store";
+import { useCatalog } from "@/components/shell/experience";
+import { Button, SectionTitle, Segmented, Toggle } from "@/components/ui/controls";
+import { SECTION_PRESETS, WHY_DEPTH } from "@/lib/sections";
+import { BOUNDARY_STYLE } from "@/components/globe/plates";
+import { HOME } from "@/components/globe/camera-rig";
+import { SearchBox } from "./search";
+import { cn } from "@/lib/cn";
+import { sound } from "@/lib/sound";
+
+const DEPTHS = [
+  { id: "all", label: "All", min: -10, max: 1000 },
+  { id: "shallow", label: "0–70", min: -10, max: 70 },
+  { id: "mid", label: "70–300", min: 70, max: 300 },
+  { id: "deep", label: "300+", min: 300, max: 1000 },
+] as const;
+
+function Filters() {
+  const f = useStore((s) => s.filter);
+  const setFilter = useStore((s) => s.setFilter);
+  const { catalog } = useCatalog();
+  const depthId = DEPTHS.find((d) => d.min === f.minDepth && d.max === f.maxDepth)?.id ?? "custom";
+  return (
+    <div>
+      <SectionTitle aside={<span className="num text-xs text-dim">M{f.minMag.toFixed(1)} to {f.maxMag >= 10 ? "max" : f.maxMag.toFixed(1)}</span>}>Magnitude</SectionTitle>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-[11px] text-dim">
+          Minimum
+          <input type="range" className="slider w-full" min={2} max={8} step={0.1} value={Math.max(2, f.minMag)} onChange={(e) => setFilter({ minMag: Number(e.target.value) })} />
+        </label>
+        <label className="text-[11px] text-dim">
+          Maximum
+          <input type="range" className="slider w-full" min={5} max={10} step={0.1} value={f.maxMag} onChange={(e) => setFilter({ maxMag: Number(e.target.value) })} />
+        </label>
+      </div>
+
+      <div className="mt-4">
+        <SectionTitle aside={depthId === "custom" && <span className="num text-xs text-dim">{f.minDepth}–{f.maxDepth} km</span>}>Depth (km)</SectionTitle>
+        <Segmented
+          label="Depth range"
+          value={depthId}
+          onChange={(v) => {
+            const d = DEPTHS.find((x) => x.id === v);
+            if (d) setFilter({ minDepth: d.min, maxDepth: d.max });
+          }}
+          options={[...DEPTHS.map((d) => ({ value: d.id as string, label: d.label })), ...(depthId === "custom" ? [{ value: "custom", label: "Custom" }] : [])]}
+        />
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <label className="text-[11px] text-dim">
+            From <span className="num">{Math.max(0, f.minDepth)} km</span>
+            <input type="range" className="slider w-full" min={0} max={700} step={10} value={Math.max(0, f.minDepth)} onChange={(e) => setFilter({ minDepth: Number(e.target.value) === 0 ? -10 : Number(e.target.value) })} />
+          </label>
+          <label className="text-[11px] text-dim">
+            To <span className="num">{f.maxDepth >= 1000 ? "700+" : f.maxDepth} km</span>
+            <input type="range" className="slider w-full" min={10} max={710} step={10} value={Math.min(710, f.maxDepth)} onChange={(e) => setFilter({ maxDepth: Number(e.target.value) >= 710 ? 1000 : Number(e.target.value) })} />
+          </label>
+        </div>
+      </div>
+
+      {f.region !== null && catalog && (
+        <div className="mt-4 flex items-center justify-between border border-cyan/40 bg-cyan/5 px-3 py-2">
+          <span className="text-xs text-white">Region: {catalog.index.regions[f.region]}</span>
+          <button type="button" aria-label="Clear region filter" onClick={() => setFilter({ region: null })} className="text-silver hover:text-white">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ViewControls() {
+  const colorMode = useStore((s) => s.colorMode);
+  const lighting = useStore((s) => s.lighting);
+  const layers = useStore((s) => s.layers);
+  const set = useStore((s) => s.set);
+  const toggleLayer = useStore((s) => s.toggleLayer);
+  const isc = useStore((s) => s.filter.isc);
+  const setFilter = useStore((s) => s.setFilter);
+  return (
+    <div className="space-y-4">
+      <div>
+        <SectionTitle>Colour by</SectionTitle>
+        <Segmented<ColorMode>
+          label="Colour events by"
+          value={colorMode}
+          onChange={(v) => set({ colorMode: v })}
+          options={[
+            { value: "magnitude", label: "Magnitude" },
+            { value: "depth", label: "Depth" },
+            { value: "age", label: "Age" },
+          ]}
+        />
+      </div>
+      <div>
+        <SectionTitle>Lighting</SectionTitle>
+        <Segmented<Lighting>
+          label="Lighting"
+          value={lighting}
+          onChange={(v) => set({ lighting: v })}
+          options={[
+            { value: "cinematic", label: "Studio", title: "Lit from the upper left, follows the camera" },
+            { value: "night", label: "Night Earth", title: "City lights, Sun behind the planet" },
+            { value: "real", label: "Real sun", title: "Sun position at the playhead's date and time (approximate)" },
+          ]}
+        />
+      </div>
+      <div className="space-y-2.5">
+        <SectionTitle>Layers</SectionTitle>
+        <Toggle label="India: all magnitudes" description="ISC Bulletin for the Indian region, down to about M2.5" checked={isc} onChange={() => setFilter({ isc: !isc })} />
+        <Toggle label="Tectonic plates" description="PB2002 boundaries; click a plate for details" checked={layers.plates} onChange={() => toggleLayer("plates")} />
+        <Toggle label="Major-event pillars" description="M6+ as columns, height by magnitude" checked={layers.pillars} onChange={() => toggleLayer("pillars")} />
+        <Toggle label="Clouds" checked={layers.clouds} onChange={() => toggleLayer("clouds")} />
+      </div>
+    </div>
+  );
+}
+
+function SectionControls() {
+  const section = useStore((s) => s.section);
+  const placing = useStore((s) => s.placingSection);
+  const set = useStore((s) => s.set);
+  const preset = SECTION_PRESETS.find((p) => section && p.lat === section.lat && p.lon === section.lon);
+  if (!section) {
+    return (
+      <div>
+        <Button
+          variant="outline"
+          className="wide w-full py-3 text-[11px]"
+          onClick={() => {
+            const p = SECTION_PRESETS[0];
+            sound.whoosh();
+            set({ section: { lat: p.lat, lon: p.lon, azimuth: p.azimuth, halfWidthKm: p.halfWidthKm, label: p.label }, selected: null });
+          }}
+        >
+          <ArrowDownToLine size={14} /> Descend into the Earth
+        </Button>
+        <p className="mt-2 text-xs leading-relaxed text-dim">Slice the planet along a profile and see each earthquake at its true depth.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {SECTION_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => {
+              set({ section: { lat: p.lat, lon: p.lon, azimuth: p.azimuth, halfWidthKm: p.halfWidthKm, label: p.label } });
+              sound.whoosh(1);
+            }}
+            className={cn("border px-2 py-1 text-xs transition-colors", preset?.id === p.id ? "border-cyan bg-cyan/15 text-cyan" : "border-line text-silver hover:border-line-strong hover:text-white")}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs leading-relaxed text-silver">{preset?.text ?? "A profile through the point you chose. Rotate it to cut across the trend of the earthquakes."}</p>
+      <label className="block text-[11px] text-dim">
+        Profile direction <span className="num text-silver">{Math.round(section.azimuth)}°</span>
+        <input type="range" className="slider w-full" min={0} max={359} value={section.azimuth} onChange={(e) => set({ section: { ...section, azimuth: Number(e.target.value) } })} />
+      </label>
+      <label className="block text-[11px] text-dim">
+        Slice thickness <span className="num text-silver">±{section.halfWidthKm} km</span>
+        <input type="range" className="slider w-full" min={25} max={600} step={25} value={section.halfWidthKm} onChange={(e) => set({ section: { ...section, halfWidthKm: Number(e.target.value) } })} />
+      </label>
+      <div className="flex gap-2">
+        <Button variant={placing ? "primary" : "outline"} className="flex-1 text-xs" onClick={() => set({ placingSection: !placing })}>
+          <Crosshair size={13} /> {placing ? "Click the globe" : "Place on globe"}
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-xs"
+          onClick={() => {
+            set({ section: null, placingSection: false });
+            sound.whoosh(1);
+          }}
+        >
+          Return to surface
+        </Button>
+      </div>
+      <p className="border-l border-orange/60 pl-3 text-xs leading-relaxed text-silver">{WHY_DEPTH}</p>
+    </div>
+  );
+}
+
+export function Legend() {
+  const colorMode = useStore((s) => s.colorMode);
+  const plates = useStore((s) => s.layers.plates);
+  const palette = useStore((s) => s.palette);
+  const cb = palette === "colorblind";
+  const stops =
+    colorMode === "magnitude"
+      ? cb
+        ? ["#26508c", "#8c8f85", "#ffe640"]
+        : ["#8ca6c7", "#00d9ff", "#ff6b35", "#ff304f"]
+      : colorMode === "depth"
+        ? cb
+          ? ["#ffe640", "#8c8f85", "#26509a"]
+          : ["#ffc766", "#ff8c40", "#00d9ff", "#8c73ff"]
+        : ["#d9f7ff", "#1f4091"];
+  const labels = colorMode === "magnitude" ? ["4.5", "5.5", "6.8", "7.6+"] : colorMode === "depth" ? ["0 km", "70", "300", "600+"] : ["Recent", "Oldest in window"];
+  return (
+    <div>
+      <SectionTitle>Legend</SectionTitle>
+      <div className="h-1.5 w-full" style={{ background: `linear-gradient(to right, ${stops.join(",")})` }} />
+      <div className="num mt-1 flex justify-between text-[10px] text-dim">
+        {labels.map((l) => (
+          <span key={l}>{l}</span>
+        ))}
+      </div>
+      <div className="mt-3 flex items-end gap-3 text-[10px] text-dim">
+        {[4.5, 5.5, 6.5, 7.5].map((m) => (
+          <span key={m} className="flex flex-col items-center gap-1">
+            <span className="rounded-full bg-silver" style={{ width: 2 + (m - 4.5) * 3, height: 2 + (m - 4.5) * 3 }} />M{m}
+          </span>
+        ))}
+        <span className="ml-1">Size grows with magnitude, so colour is never the only cue.</span>
+      </div>
+      {plates && (
+        <ul className="mt-3 space-y-1.5">
+          {Object.values(BOUNDARY_STYLE).map((b) => (
+            <li key={b.label} className="flex items-center gap-2 text-xs text-silver">
+              <svg width="28" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="28" y2="3" stroke={b.color} strokeWidth={b.width} strokeDasharray={b.dash ? (b.pattern === "dotted" ? "1.5 3" : "6 4") : undefined} />
+              </svg>
+              {b.label}
+              <span className="text-dim">({b.pattern})</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function LeftPanel() {
+  const set = useStore((s) => s.set);
+  const flyTo = useStore((s) => s.flyTo);
+  return (
+    <aside aria-label="Explore controls" className="panel pointer-events-auto flex max-h-full w-[19rem] flex-col">
+      <div className="space-y-5 overflow-y-auto scroll-thin p-4">
+        <SearchBox />
+        <Filters />
+        <div className="border-t border-line pt-4">
+          <ViewControls />
+        </div>
+        <div className="border-t border-line pt-4">
+          <SectionTitle>Beneath the surface</SectionTitle>
+          <SectionControls />
+        </div>
+        <div className="border-t border-line pt-4">
+          <Legend />
+        </div>
+        <Button
+          variant="ghost"
+          className="w-full text-xs"
+          onClick={() => {
+            set({ section: null, focus: null, selected: null, plate: null });
+            useStore.getState().setFilter({ region: null });
+            flyTo(HOME.lat, HOME.lon, HOME.distance, 1.2);
+          }}
+        >
+          <RotateCcw size={13} /> Reset view
+        </Button>
+      </div>
+    </aside>
+  );
+}
