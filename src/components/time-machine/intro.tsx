@@ -146,7 +146,7 @@ export function Intro() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgb(5_7_11/0.75)_100%)]" />
 
       <div className="absolute left-6 top-6 flex items-center gap-4 sm:left-10 sm:top-8">
-        <span className="wide text-xs font-semibold text-white/80">Hypocenter</span>
+        <span className="display text-lg text-white/85">Hypocenter</span>
       </div>
 
       <div className="pointer-events-auto absolute right-6 top-6 flex items-center gap-3 sm:right-10 sm:top-8">
@@ -161,7 +161,7 @@ export function Intro() {
       </div>
 
       <div className="absolute bottom-8 left-6 sm:bottom-10 sm:left-10" aria-live="off">
-        <p className="num text-3xl font-light tracking-tight text-white sm:text-4xl">
+        <p className="num display text-4xl text-white sm:text-5xl">
           <span ref={counter}>0</span>
         </p>
         <p className="mt-1 text-xs text-silver">earthquakes of magnitude 4.5 or more since 1975, from the USGS catalogue</p>
@@ -176,13 +176,13 @@ export function Intro() {
             transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           >
             <div aria-hidden="true" className="absolute -inset-x-10 -top-24 bottom-[-4rem] -z-10 bg-[radial-gradient(ellipse_at_center,rgb(5_7_11/0.78)_0%,rgb(5_7_11/0.45)_45%,transparent_72%)]" />
-            <h1 className="wide max-w-4xl text-[clamp(1.6rem,4.6vw,3.6rem)] font-semibold leading-[1.05] text-white">The Earth never stops moving.</h1>
+            <h1 className="display max-w-4xl text-[clamp(2.2rem,6vw,4.75rem)] leading-[1.02] text-white">The Earth never stops moving.</h1>
             <p className="mt-4 text-base text-silver sm:text-lg">Explore 50 years of seismic history.</p>
             <div className="pointer-events-auto mt-9 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={() => enter()}
-                className="wide bg-cyan px-6 py-3.5 text-xs font-semibold text-obsidian shadow-[0_0_40px_rgb(0_217_255/0.35)] transition-colors hover:bg-white"
+                className="bg-cyan px-6 py-3.5 text-sm font-semibold text-obsidian shadow-[0_0_40px_rgb(0_217_255/0.35)] transition-colors hover:bg-white"
                 autoFocus
               >
                 Enter the time machine
@@ -190,7 +190,7 @@ export function Intro() {
               <button
                 type="button"
                 onClick={() => enter("/live")}
-                className="wide border border-line-strong bg-obsidian/40 px-6 py-3.5 text-xs font-semibold text-white backdrop-blur transition-colors hover:border-red hover:text-white"
+                className="border border-line-strong bg-obsidian/40 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur transition-colors hover:border-red hover:text-white"
               >
                 <span className="live-dot mr-2.5 inline-block h-1.5 w-1.5 rounded-full bg-red align-middle" />
                 Explore live earthquakes

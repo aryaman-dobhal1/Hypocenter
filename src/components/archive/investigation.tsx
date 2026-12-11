@@ -21,7 +21,7 @@ const OFFSET = 0.42;
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-7">
-      <h2 className="wide mb-4 text-xs font-semibold text-silver">{title}</h2>
+      <h2 className="mb-3 text-[13px] font-semibold text-white">{title}</h2>
       {children}
     </section>
   );
@@ -169,12 +169,12 @@ export function Investigation({ item, prev, next }: { item: ArchiveItem; prev: A
 
         <header className="pb-8 pt-6">
           <p className="num text-xs text-silver">{formatUtc(u.time)}</p>
-          <h1 className="wide mt-2 text-[2.1rem] font-semibold leading-[1.02] text-white md:text-[2.6rem]">{item.name}</h1>
+          <h1 className="display mt-2 text-[2.4rem] leading-[1.02] text-white md:text-[3rem]">{item.name}</h1>
           <p className="mt-2 text-sm text-silver">{item.place}</p>
           <div className="mt-7 flex items-end gap-6">
             <p className="leading-none">
               <span className="block text-[11px] text-dim">Moment magnitude</span>
-              <span className="num wide block text-[4.5rem] font-semibold leading-[0.9]" style={{ color: u.mag >= 7.6 ? "var(--red)" : "var(--orange)" }}>
+              <span className="num display block text-[4.75rem] font-medium leading-[0.9]" style={{ color: u.mag >= 7.6 ? "var(--red)" : "var(--orange)" }}>
                 {u.mag.toFixed(1)}
               </span>
             </p>

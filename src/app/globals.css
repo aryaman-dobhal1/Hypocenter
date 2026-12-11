@@ -43,7 +43,8 @@
   --color-red: var(--red);
   --color-amber: var(--amber);
   --color-violet: var(--violet);
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), ui-serif, Georgia, serif;
 }
 
 html {
@@ -68,14 +69,13 @@ body {
   outline-offset: 2px;
 }
 
-/* Expanded capitals for instrument headings and the wordmark. */
-.wide {
-  font-stretch: 125%;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.condensed {
-  font-stretch: 82%;
+/* Titles, the wordmark and headline magnitudes: an optical-size serif, set tight like an atlas plate. */
+.display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  letter-spacing: -0.018em;
+  font-variant-numeric: lining-nums;
 }
 .num {
   font-variant-numeric: tabular-nums;

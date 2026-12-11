@@ -36,7 +36,7 @@ function Header() {
     <div>
       <p className="flex items-center gap-2.5 text-[10px] text-silver">
         <span className="h-2 w-2 rotate-45 border border-cyan" aria-hidden="true" />
-        <span className="wide font-medium text-cyan">Time machine</span>
+        <span className="font-semibold text-cyan">Time machine</span>
         <span className="h-px flex-1 bg-gradient-to-r from-cyan/40 to-transparent" aria-hidden="true" />
         <span>USGS · ISC</span>
       </p>
@@ -190,7 +190,7 @@ function SectionControls() {
       <div>
         <Button
           variant="outline"
-          className="wide w-full py-3 text-[11px]"
+          className="w-full py-3 text-[13px] font-semibold"
           onClick={() => {
             const p = SECTION_PRESETS[0];
             sound.whoosh();

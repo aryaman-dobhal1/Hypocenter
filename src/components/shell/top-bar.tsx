@@ -56,7 +56,7 @@ function SoundControl() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={s.enabled ? "Sound on: open sound settings" : "Sound off: open sound settings"}
-        className="flex h-9 items-center gap-2 border border-line px-2.5 text-xs text-silver transition-colors hover:border-line-strong hover:text-white"
+        className="flex h-9 items-center gap-2 rounded-full px-3 text-[13px] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
       >
         {s.enabled ? <Volume2 size={15} className="text-cyan" /> : <VolumeX size={15} />}
         <span className="hidden whitespace-nowrap lg:inline">{s.enabled ? "Sound on" : "Sound off"}</span>
@@ -92,7 +92,7 @@ function SettingsControl() {
         }}
         aria-expanded={open}
         aria-label="Display settings"
-        className="grid h-9 w-9 place-items-center border border-line text-silver transition-colors hover:border-line-strong hover:text-white"
+        className="grid h-9 w-9 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
       >
         <Settings2 size={15} />
       </button>
@@ -154,14 +154,15 @@ export function TopBar() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-4 bg-gradient-to-b from-obsidian/95 via-obsidian/70 to-obsidian/30 px-4 backdrop-blur-md transition-opacity duration-700 sm:px-6",
+        "fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between gap-4 px-4 transition-opacity duration-700 [text-shadow:0_1px_12px_rgb(5_7_11/0.9)] sm:px-6",
         hidden ? "pointer-events-none opacity-0" : "opacity-100",
       )}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,rgb(150_190_230/0.14)_20%,rgb(0_217_255/0.35)_50%,rgb(150_190_230/0.14)_80%,transparent)]" />
+      {/* No slab: the header floats on the globe. A soft fall-off from the top edge keeps it legible over bright land. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-obsidian/55 to-transparent" />
       <Link href="/" className="flex items-center gap-3" aria-label="Hypocenter home">
         <Logo />
-        <span className="wide text-sm font-semibold">Hypocenter</span>
+        <span className="display text-[1.4rem] leading-none">Hypocenter</span>
       </Link>
       <nav aria-label="Main" className="hidden items-center md:flex">
         {NAV.map((n) => {
@@ -171,16 +172,15 @@ export function TopBar() {
               key={n.href}
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={cn("group relative whitespace-nowrap px-2.5 py-2 text-[13px] lg:px-4 tracking-[0.01em] transition-colors duration-200", active ? "text-white" : "text-silver hover:text-white")}
+              className={cn("relative whitespace-nowrap px-2.5 py-2 text-[14px] lg:px-3.5 transition-colors duration-200", active ? "text-white" : "text-white/60 hover:text-white")}
             >
-              <span aria-hidden="true" className="absolute inset-x-2 inset-y-0.5 bg-white/[0.04] opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
               {n.label === "Live" && <span className="live-beacon relative mr-2 !h-1.5 !w-1.5 align-middle" aria-hidden="true" />}
               <span className="relative">{n.label}</span>
               {active && (
                 <motion.span
                   layoutId="nav-active"
                   transition={{ type: "spring", stiffness: 420, damping: 38 }}
-                  className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-cyan shadow-[0_0_12px_2px_rgb(0_217_255/0.55)]"
+                  className="absolute inset-x-3 bottom-0.5 h-px bg-cyan"
                 />
               )}
             </Link>

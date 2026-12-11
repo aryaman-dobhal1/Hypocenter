@@ -6,7 +6,9 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 
 ## 1. The 3D Earth: Done
 
-- Day, night-lights, normal, specular and cloud textures (Solar System Scope, CC BY 4.0) converted to WebP at 2k/4k by `scripts/data/build-textures.ts`; 4k only on large, high-DPR screens.
+- Day map: NASA Blue Marble shaded relief + bathymetry from GIBS (level 4, 10240×5120, `npm run data:relief`), encoded to WebP at 2k/4k by `scripts/data/build-textures.ts`. Night lights, normal, specular and clouds remain Solar System Scope (CC BY 4.0). 4k only on large, high-DPR screens.
+- Terrain detail on zoom: `DetailTiles` streams GIBS tiles (levels 4–7, down to ~490 m/px) for the area in view into a screen-shaped canvas, blended into the day map with a feathered edge; the normal map fades out where detail shows. Clouds default off so the terrain reads.
+- Typography: Newsreader (optical-size serif) for titles, wordmark and headline magnitudes via `.display`; Schibsted Grotesk for interface text. No wide caps; sentence case throughout. Header is transparent over the globe with a soft top fall-off.
 - Custom shaders: terminator, ocean glint, city lights on the night side, limb fresnel, back-face atmosphere, drifting clouds, seeded starfield and dust.
 - Three lighting modes: Studio (key light), Night Earth, Real sun (subsolar point at the playhead).
 - Intro cinematic (GSAP): black, stars, planet reveal, a 1975→now sweep with a live counter of USGS M4.5+ events, title, two entry points, skip and reduced-motion paths.

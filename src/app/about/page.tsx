@@ -37,7 +37,7 @@ export default async function AboutPage() {
   const b = index.india.box;
   return (
     <ReadingPage>
-      <h1 className="wide text-3xl font-semibold leading-none text-white md:text-4xl">About the data</h1>
+      <h1 className="display text-[2.6rem] leading-none text-white md:text-[3.25rem]">About the data</h1>
       <p className="mt-4 text-[15px] leading-relaxed text-silver">
         Every earthquake in Hypocenter comes from a public scientific catalogue. Nothing is simulated. This page lists the sources, what was done to them, and what they can’t tell you.
       </p>
@@ -94,7 +94,7 @@ export default async function AboutPage() {
           Plate boundaries are the PB2002 model of Bird (2003), <em>An updated digital model of plate boundaries</em>, Geochemistry, Geophysics, Geosystems 4(3), doi:10.1029/2001GC000252, via the GeoJSON conversion by Hugo Ahlenius (Open Data Commons Attribution License). Plate areas are computed by Hypocenter from those outlines. PB2002 gives relative motion between plates, not absolute motion, so absolute motion isn’t shown.
         </p>
         <p>
-          The cross-section’s layers follow the Preliminary Reference Earth Model (Dziewonski &amp; Anderson, 1981). Earth textures are from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> (CC BY 4.0), based on NASA imagery.
+          The cross-section’s layers follow the Preliminary Reference Earth Model (Dziewonski &amp; Anderson, 1981). The daytime Earth is NASA’s Blue Marble shaded relief and bathymetry, served by <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noreferrer">NASA GIBS</a>; when you zoom in, sharper tiles of the same layer (down to about 500 m a pixel) stream in for the area on screen. Night lights, clouds and the normal map are from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> (CC BY 4.0), based on NASA imagery.
         </p>
       </Block>
 

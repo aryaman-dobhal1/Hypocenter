@@ -46,7 +46,7 @@ export function ArchiveIndex({ items }: { items: ArchiveItem[] }) {
       className="pointer-events-auto fixed bottom-14 left-0 top-16 w-full overflow-y-auto scroll-thin bg-obsidian/85 backdrop-blur-sm md:bottom-4 md:left-4 md:top-20 md:w-[32rem] md:bg-transparent md:backdrop-blur-none"
     >
       <div className="panel min-h-full bg-obsidian/80 p-6 md:p-8">
-        <h1 className="wide text-3xl font-semibold leading-none text-white md:text-4xl">Archive</h1>
+        <h1 className="display text-[2.6rem] leading-none text-white md:text-[3.25rem]">Archive</h1>
         <p className="mt-4 max-w-[30rem] text-sm leading-relaxed text-silver">
           Fifteen earthquakes that changed how we understand the planet or how we prepare for it. Each investigation brings together the USGS record of the rupture, NOAA’s record of its impact, and the aftershocks that followed.
         </p>
@@ -66,7 +66,7 @@ export function ArchiveIndex({ items }: { items: ArchiveItem[] }) {
                   onFocus={() => preview(e)}
                   className="group grid grid-cols-[4.5rem_1fr_auto] items-start gap-x-4 py-4 pl-5 pr-1 outline-offset-2 transition-colors hover:bg-white/[0.03]"
                 >
-                  <span className="wide num pt-0.5 text-xl font-semibold text-silver transition-colors group-hover:text-cyan">{year}</span>
+                  <span className="display num pt-0.5 text-[1.6rem] leading-none text-silver transition-colors group-hover:text-cyan">{year}</span>
                   <span className="min-w-0">
                     <span className="block text-[15px] leading-snug text-white">{e.name}</span>
                     <span className="block text-xs text-silver">{e.place}</span>

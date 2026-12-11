@@ -29,9 +29,25 @@ uniform float uCloudShadow;
 uniform vec3 uSun;
 uniform float uExposure;
 uniform float uNightBoost;
+uniform sampler2D uDetail;
+uniform vec4 uDetailRect; // u0, v0, uSpan, vSpan in this sphere's UV space
+uniform float uDetailMix;
 varying vec2 vUv;
 varying vec3 vNormalW;
 varying vec3 vPosW;
+
+/** Sharper streamed imagery where it has loaded (see detail-tiles.ts), feathered at the edges. */
+vec3 dayColour() {
+  vec3 base = texture2D(uDay, vUv).rgb;
+  if (uDetailMix < 0.001) return base;
+  // Longitude wraps: measure from the rectangle's west edge modulo one turn.
+  vec2 d = vec2(fract(vUv.x - uDetailRect.x), vUv.y - uDetailRect.y) / uDetailRect.zw;
+  if (d.x > 1.0 || d.y < 0.0 || d.y > 1.0) return base;
+  vec2 edge = min(d, 1.0 - d);
+  float feather = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+  vec4 detail = texture2D(uDetail, d);
+  return mix(base, detail.rgb, detail.a * feather * uDetailMix);
+}
 
 void main() {
   #include <clipping_planes_fragment>
@@ -39,7 +55,9 @@ void main() {
   vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-5));
   vec3 north = cross(n, east);
   vec3 tn = texture2D(uNormal, vUv).xyz * 2.0 - 1.0;
-  vec3 nb = normalize(n + (east * tn.x + north * tn.y) * 0.9);
+  // The 2k normal map adds sun-angle relief from afar; close up it is far coarser than the imagery
+  // (which has relief shading baked in), so it fades out as streamed detail fades in.
+  vec3 nb = normalize(n + (east * tn.x + north * tn.y) * 0.9 * (1.0 - uDetailMix));
 
   vec3 viewDir = normalize(cameraPosition - vPosW);
   float sunN = dot(n, uSun);
@@ -47,25 +65,27 @@ void main() {
   float dayMix = smoothstep(-0.16, 0.2, sunN);
   float ocean = texture2D(uSpec, vUv).r;
 
-  // Grade: close to true colour, a touch cooler, with a gentle contrast curve so coastlines read crisply.
-  vec3 day = texture2D(uDay, vUv).rgb;
+  // Grade for the Blue Marble relief map: land a touch richer with a gentle contrast curve so ridges
+  // and coastlines read crisply; the deep ocean (near black in the source) lifted so seafloor relief,
+  // trenches included, stays visible.
+  vec3 day = dayColour();
   float lum = dot(day, vec3(0.299, 0.587, 0.114));
-  day = mix(vec3(lum), day, 0.94) * vec3(0.92, 0.98, 1.04);
-  day = mix(day, day * day * (3.0 - 2.0 * day), 0.35);
-  // Oceans a little deeper and bluer than the source map.
-  day = mix(day, day * vec3(0.72, 0.9, 1.12), ocean * 0.8);
+  day = mix(vec3(lum), day, 1.08);
+  day = mix(day, day * day * (3.0 - 2.0 * day), 0.22 * (1.0 - ocean));
+  day = mix(day, pow(day, vec3(0.78)) * vec3(0.9, 1.0, 1.08), ocean);
 
   // Cloud shadows: the cloud layer sampled a little towards the sun.
   vec2 toSun = vec2(dot(uSun, east), dot(uSun, north));
   float cloudAbove = texture2D(uClouds, vec2(vUv.x + uCloudOffset, vUv.y) + toSun * 0.0035).r;
   float shadow = 1.0 - smoothstep(0.25, 0.9, cloudAbove) * 0.38 * uCloudShadow;
 
-  vec3 lit = day * (0.03 + 1.08 * lambert) * shadow;
+  vec3 lit = day * (0.1 + 1.0 * lambert) * shadow;
 
   // Sun on water: a tight glint plus a broad sheen; the sky reflected at grazing angles.
   vec3 h = normalize(uSun + viewDir);
   float nh = max(dot(nb, h), 0.0);
-  float spec = (pow(nh, 140.0) * 0.9 + pow(nh, 14.0) * 0.07) * ocean * dayMix * shadow;
+  // Kept faint: the key light sits near the viewer, so a strong glint would blot out the seafloor relief.
+  float spec = (pow(nh, 220.0) * 0.18 + pow(nh, 18.0) * 0.025) * ocean * dayMix * shadow;
   lit += vec3(0.85, 0.92, 1.0) * spec;
   float fresW = pow(1.0 - max(dot(viewDir, n), 0.0), 5.0);
   lit += vec3(0.25, 0.5, 0.9) * fresW * ocean * dayMix * 0.35;

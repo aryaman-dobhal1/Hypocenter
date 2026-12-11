@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { atmosphereFragment, atmosphereVertex, cloudsFragment, earthFragment, earthVertex } from "./shaders";
 import { cinematic, clipPlanes, sunDirection } from "./cinematic";
 import { useStore } from "@/state/store";
+import { DetailTiles } from "./detail-tiles";
 
 /** 4k day, night and cloud maps on laptop and desktop screens, 2k on phones and small tablets. */
 function textureSet() {
@@ -19,6 +20,20 @@ export function Earth() {
   const set = useMemo(() => textureSet(), []);
   const [day, night, normal, spec, clouds] = useTexture([set.day, set.night, set.normal, set.spec, set.clouds]);
   const gl = useThree((s) => s.gl);
+  // Streamed close-up imagery; a smaller canvas on phones.
+  // Shaped like the screen (about 8 million pixels on desktops, 2.4 million on phones).
+  const detail = useMemo(() => {
+    const big = Math.max(window.innerWidth, window.innerHeight) >= 1000;
+    const aspect = Math.min(2.2, Math.max(1 / 2.2, window.innerWidth / Math.max(1, window.innerHeight)));
+    const px = big ? 8e6 : 2.4e6;
+    const h = Math.round(Math.sqrt(px / aspect));
+    return new DetailTiles(Math.round(h * aspect), h);
+  }, []);
+  useEffect(() => {
+    detail.start();
+    return () => detail.dispose();
+  }, [detail]);
+  if (process.env.NODE_ENV !== "production") (window as unknown as { __detail: DetailTiles }).__detail = detail;
   useMemo(() => {
     const aniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
     for (const t of [day, night]) t.colorSpace = THREE.SRGBColorSpace;
@@ -44,11 +59,14 @@ export function Earth() {
           uSun: { value: sunDirection },
           uExposure: { value: 1 },
           uNightBoost: { value: 1 },
+          uDetail: { value: detail.texture },
+          uDetailRect: { value: detail.rect },
+          uDetailMix: { value: 0 },
         },
         clipping: true,
         clippingPlanes: clipPlanes,
       }),
-    [day, night, normal, spec, clouds],
+    [day, night, normal, spec, clouds, detail],
   );
 
   const cloudMat = useMemo(
@@ -84,7 +102,10 @@ export function Earth() {
   const showClouds = useStore((s) => s.layers.clouds);
   const sectionOn = useStore((s) => s.section !== null);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    const cam = state.camera as THREE.PerspectiveCamera;
+    detail.update(cam, Math.max(state.size.width, state.size.height) * state.viewport.dpr, dt, Math.min(16, gl.capabilities.getMaxAnisotropy()));
+    earthMat.uniforms.uDetailMix.value = useStore.getState().section ? 0 : detail.mix;
     const e = cinematic.exposure;
     earthMat.uniforms.uExposure.value = e;
     cloudMat.uniforms.uExposure.value = e;

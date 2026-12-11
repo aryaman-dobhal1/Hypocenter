@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "data:catalog": "node scripts/data/fetch-catalog.ts && node scripts/data/build-catalog.ts",
     "data:plates": "node scripts/data/build-plates.ts",
+    "data:relief": "node scripts/data/fetch-relief.ts",
     "data:archive": "node scripts/data/build-archive.ts",
     "data:textures": "node scripts/data/build-textures.ts",
     "data:india": "node scripts/data/fetch-india.ts && node scripts/data/build-catalog.ts"

@@ -111,11 +111,11 @@ function Labels({ lat, lon, n }: { lat: number; lon: number; n: [number, number,
     return new THREE.Vector3(...p).multiplyScalar(r).addScaledVector(side, off).addScaledVector(new THREE.Vector3(...n), 0.002);
   };
   const mids = [610, 2350, 4600, 5836, 6150];
-  const names = ["INNER CORE", "OUTER CORE", "LOWER MANTLE", "TRANSITION ZONE", "UPPER MANTLE"];
+  const names = ["Inner core", "Outer core", "Lower mantle", "Transition zone", "Upper mantle"];
   return (
     <>
       {names.map((name, i) => (
-        <TextSprite key={name} text={name} position={at(mids[i], 0.165)} color="rgba(255,255,255,0.62)" spacing={0.18} height={i < 3 ? 0.013 : 0.0095} />
+        <TextSprite key={name} text={name} position={at(mids[i], 0.165)} color="rgba(255,255,255,0.62)" spacing={0.02} height={i < 3 ? 0.014 : 0.0105} />
       ))}
       {[0, 70, 300, 410, 660].map((d) => (
         <TextSprite key={d} text={`${d} km`} position={at(EARTH_RADIUS_KM - d, 0.108)} color="rgba(0,217,255,0.9)" height={0.0092} />

@@ -111,7 +111,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   colorMode: "magnitude",
   markerStyle: "points",
   palette: "standard",
-  layers: { plates: false, motion: false, clouds: true, pillars: true, catalog: true },
+  layers: { plates: false, motion: false, clouds: false, pillars: true, catalog: true },
   lighting: "cinematic",
   plate: null,
   placingSection: false,

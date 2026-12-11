@@ -31,7 +31,7 @@ function ratioText(r: number) {
 function Topic({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-24 border-t border-line py-8">
-      <h2 className="mb-3 text-xl font-medium text-white">{title}</h2>
+      <h2 className="display mb-3 text-[1.7rem] leading-tight text-white">{title}</h2>
       <div className="space-y-3 text-sm leading-relaxed text-silver [&_strong]:font-medium [&_strong]:text-white">{children}</div>
     </section>
   );
@@ -54,7 +54,7 @@ function MagnitudeComparator() {
         ).map(([label, v, set]) => (
           <label key={label} className="block text-[11px] text-dim">
             {label}
-            <span className="num wide block text-3xl font-semibold" style={{ color: magColor(v) }}>
+            <span className="num display block text-[2.1rem] font-medium" style={{ color: magColor(v) }}>
               M{v.toFixed(1)}
             </span>
             <input type="range" className="slider mt-2 w-full" min={3} max={9.5} step={0.1} value={v} onChange={(ev) => set(Number(ev.target.value))} aria-label={`${label} magnitude`} aria-valuetext={`M${v.toFixed(1)}`} />
@@ -154,7 +154,7 @@ export function Learn() {
       className="pointer-events-auto fixed bottom-14 left-0 top-16 w-full overflow-y-auto scroll-thin bg-obsidian/90 md:bottom-4 md:left-4 md:top-20 md:w-[38rem] md:bg-transparent"
     >
       <article className="panel min-h-full bg-obsidian/85 px-6 pb-10 pt-8 md:px-10">
-        <h1 className="wide text-3xl font-semibold leading-none text-white md:text-4xl">Learn</h1>
+        <h1 className="display text-[2.6rem] leading-none text-white md:text-[3.25rem]">Learn</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-silver">The ideas you need to read the globe: what magnitude measures, why some earthquakes are 600 km deep, and what happens after a big one.</p>
         <nav aria-label="Topics" className="mt-6">
           <ol className="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">

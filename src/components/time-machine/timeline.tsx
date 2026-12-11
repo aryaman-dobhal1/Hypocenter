@@ -52,7 +52,7 @@ function Strip() {
         ctx.fillRect(xa, 0, xb - xa, h - 16);
       }
     }
-    ctx.font = "10px var(--font-archivo), sans-serif";
+    ctx.font = `10px ${getComputedStyle(document.body).fontFamily}`;
     for (let y = 1975; y <= lastYear; y++) {
       const x = ((yearStartDay(y) - x0) / range) * w;
       const major = y % 10 === 0;

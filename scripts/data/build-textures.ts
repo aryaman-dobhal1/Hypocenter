@@ -1,5 +1,6 @@
-// Converts the Solar System Scope 8k Earth maps (CC BY 4.0, based on NASA
-// imagery) into web-sized WebP files in public/textures/.
+// Builds the web-sized WebP maps in public/textures/. Day: NASA Blue Marble shaded relief with
+// bathymetry (fetch-relief.ts). Night, clouds, normal and specular: Solar System Scope 8k maps
+// (CC BY 4.0, based on NASA imagery).
 import sharp from "sharp";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -10,8 +11,8 @@ const OUT = join(import.meta.dirname, "../../public/textures");
 type Job = { src: string; out: string; width: number; grey?: boolean; quality?: number };
 
 const jobs: Job[] = [
-  { src: "8k_earth_daymap.jpg", out: "day-4k.webp", width: 4096, quality: 92 },
-  { src: "8k_earth_daymap.jpg", out: "day-2k.webp", width: 2048, quality: 82 },
+  { src: "bluemarble-relief-l4.png", out: "day-4k.webp", width: 4096, quality: 94 },
+  { src: "bluemarble-relief-l4.png", out: "day-2k.webp", width: 2048, quality: 88 },
   { src: "8k_earth_nightmap.jpg", out: "night-4k.webp", width: 4096, quality: 80 },
   { src: "8k_earth_nightmap.jpg", out: "night-2k.webp", width: 2048, quality: 80 },
   { src: "8k_earth_clouds.jpg", out: "clouds-2k.webp", width: 2048, grey: true, quality: 78 },

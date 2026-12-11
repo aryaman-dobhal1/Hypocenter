@@ -249,7 +249,7 @@ function Body({ d, now }: { d: EventDetailFull; now: number }) {
         <div className="mt-7 flex items-end gap-7">
           <p className="leading-none">
             <span className="block text-[11px] text-dim">Magnitude{d.magType ? ` (${d.magType})` : ""}</span>
-            <span className="num wide block text-[4.5rem] font-semibold leading-[0.9]" style={{ color: magColor(Math.max(mag, 4.5)) }}>
+            <span className="num display block text-[4.75rem] font-medium leading-[0.9]" style={{ color: magColor(Math.max(mag, 4.5)) }}>
               {d.mag === null ? "–" : mag.toFixed(1)}
             </span>
           </p>

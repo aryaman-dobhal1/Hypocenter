@@ -158,7 +158,7 @@ function Controls() {
         <div>
           <p className="flex items-center gap-2.5 text-[10px] text-silver">
             <span className="live-beacon" aria-hidden="true" />
-            <span className="wide font-medium text-red">Live</span>
+            <span className="font-semibold text-red">Live</span>
             <span className="h-px flex-1 bg-gradient-to-r from-red/40 to-transparent" aria-hidden="true" />
             <span>USGS NEIC</span>
           </p>

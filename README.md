@@ -46,6 +46,7 @@ Raw downloads go to `data/raw/` (not committed).
 - Impacts and tsunamis: [NOAA NCEI Global Significant Earthquake and Tsunami Databases](https://www.ngdc.noaa.gov/hazel/).
 - Plate boundaries: Bird, P. (2003), An updated digital model of plate boundaries, G³ 4(3), doi:10.1029/2001GC000252, via the GeoJSON by Hugo Ahlenius (ODC-BY).
 - Earth model: PREM, Dziewonski & Anderson (1981).
-- Textures: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, based on NASA imagery.
+- Terrain: NASA Blue Marble shaded relief and bathymetry via [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api) (`npm run data:relief`), with zoom-dependent detail tiles streamed from GIBS.
+- Other textures: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0, based on NASA imagery.
 
 The in-app [About page](src/app/about/page.tsx) documents processing steps and limitations. Build status against the original brief is in [IMPLEMENTATION.md](IMPLEMENTATION.md).

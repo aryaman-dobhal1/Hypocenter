@@ -398,7 +398,7 @@ function PlatePanel({ code }: { code: string }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[11px] text-dim">Tectonic plate</p>
-          <h2 className="wide text-base font-semibold text-white">{p.name}</h2>
+          <h2 className="display text-[1.35rem] leading-tight text-white">{p.name}</h2>
         </div>
         <button type="button" aria-label="Close plate details" onClick={() => set({ plate: null })} className="text-silver hover:text-white">
           <X size={16} />

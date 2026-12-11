@@ -91,7 +91,7 @@ export function Segmented<T extends string | number>({
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <div className="mb-2.5 flex items-center gap-2.5">
-      <h2 className="wide flex shrink-0 items-center gap-2 text-[10px] font-medium text-silver">
+      <h2 className="flex shrink-0 items-center gap-2 text-[12.5px] font-semibold text-white/90">
         <span aria-hidden="true" className="h-2.5 w-[2px] bg-cyan/70" />
         {children}
       </h2>

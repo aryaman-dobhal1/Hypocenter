@@ -184,7 +184,7 @@ export function StoryPlayer({ id }: { id: string }) {
           <motion.div key={done ? "done" : index} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35 }} aria-live="polite">
             {done ? (
               <div className="pt-3">
-                <h2 className="wide text-2xl font-semibold leading-tight text-white">End of tour</h2>
+                <h2 className="display text-[1.85rem] leading-[1.1] text-white">End of tour</h2>
                 <p className="mt-2 text-sm leading-relaxed text-silver">Keep exploring from here, or take another tour.</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
@@ -206,7 +206,7 @@ export function StoryPlayer({ id }: { id: string }) {
               </div>
             ) : (
               <div className="pt-3">
-                <h2 className="wide text-2xl font-semibold leading-tight text-white">{step.title}</h2>
+                <h2 className="display text-[1.85rem] leading-[1.1] text-white">{step.title}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-silver">{body}</p>
                 {step.source && (
                   <a href={step.source.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[11px] text-dim hover:text-cyan">

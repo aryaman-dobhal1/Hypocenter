@@ -296,7 +296,7 @@ export function Analytics() {
     >
       <div className="panel min-h-full bg-obsidian/90 px-6 pb-10 pt-8 md:px-10">
         <div className="mx-auto max-w-6xl">
-          <h1 className="wide text-3xl font-semibold leading-none text-white md:text-4xl">Analytics</h1>
+          <h1 className="display text-[2.6rem] leading-none text-white md:text-[3.25rem]">Analytics</h1>
           <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-silver">
             Fifty years of the USGS catalogue in numbers: how often earthquakes happen, how much energy they release, how deep they are, and how one period compares with another. These figures use USGS M4.5+ events only, not the smaller Indian-region events from the ISC.
           </p>

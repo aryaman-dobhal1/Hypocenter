@@ -55,9 +55,9 @@ function SunDriver() {
       // Sun behind the planet, a thin crescent of daylight on one limb.
       sunDirection.copy(back).multiplyScalar(-0.93).addScaledVector(right, 0.36).normalize();
     } else {
-      // Key light from the upper left and to the side: most of the face is lit, and the terminator, with
-      // city lights beyond it, crosses the right-hand limb.
-      sunDirection.copy(back).multiplyScalar(0.3).addScaledVector(right, -0.88).addScaledVector(up, 0.36).normalize();
+      // Key light from over the viewer's left shoulder: the whole face is evenly lit so terrain reads
+      // like a map, with relief catching the light from the upper left and night only at the far limb.
+      sunDirection.copy(back).multiplyScalar(0.78).addScaledVector(right, -0.5).addScaledVector(up, 0.42).normalize();
     }
   });
   return null;

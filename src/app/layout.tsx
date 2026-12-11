@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Newsreader, Schibsted_Grotesk } from "next/font/google";
 import { Experience } from "@/components/shell/experience";
 import { MobileNav } from "@/components/shell/top-bar";
 import "./globals.css";
 
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+// Newsreader, an optical-size serif, sets titles and big numbers like an atlas plate.
+// Schibsted Grotesk, a sturdy newsroom sans, carries the interface and the data.
+const display = Newsreader({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"], style: ["normal", "italic"] });
+const sans = Schibsted_Grotesk({ variable: "--font-text", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Hypocenter: fifty years of earthquakes on a 3D Earth", template: "%s · Hypocenter" },
@@ -22,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
         <Experience>{children}</Experience>
         <MobileNav />
