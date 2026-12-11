@@ -61,6 +61,7 @@ uniform vec4 uFocus;
 uniform float uTime;
 uniform float uReveal;
 uniform float uScale;
+uniform float uFar;
 varying float vA;
 varying float vHot;
 void main() {
@@ -78,7 +79,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = (1.6 + 1.4 * fract(aSeed * 3.7)) * uScale * uReveal;
-  vA = sin(t * 3.14159) * 0.75 * uReveal;
+  vA = sin(t * 3.14159) * 0.75 * uReveal * uFar;
   vHot = aMag >= 8.0 ? 1.0 : 0.0;
 }`;
 const emberFragment = /* glsl */ `

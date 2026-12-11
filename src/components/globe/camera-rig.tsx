@@ -27,6 +27,7 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
 
   useEffect(() => {
     cameraRef.current = ref.current;
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __cam: unknown }).__cam = ref.current;
     const c = ref.current;
     if (!c) return;
     const onStart = () => {
@@ -115,7 +116,9 @@ export function CameraRig({ reduced }: { reduced: boolean }) {
     const k = Math.min(1, Math.max(0.12, (d - 1) / 2.2));
     c.azimuthRotateSpeed = 0.55 * k;
     c.polarRotateSpeed = 0.55 * k;
-    c.dollySpeed = 0.5;
+    // Zoom by a share of the altitude, not of the distance to the centre: near the ground a wheel notch
+    // takes off about a sixth of the height instead of most of it.
+    c.dollySpeed = Math.min(0.4, 0.85 * ((d - 1) / d));
     // Gentle idle drift when nobody is interacting.
     const s = useStore.getState();
     const idle = performance.now() - idleSince.current > 9000;

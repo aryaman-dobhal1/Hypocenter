@@ -7,7 +7,8 @@ Legend: **Done** works end to end and has been checked in a browser. **Partial**
 ## 1. The 3D Earth: Done
 
 - Day map: NASA Blue Marble shaded relief + bathymetry from GIBS (level 4, 10240×5120, `npm run data:relief`), encoded to WebP at 2k/4k by `scripts/data/build-textures.ts`. Night lights, normal, specular and clouds remain Solar System Scope (CC BY 4.0). 4k only on large, high-DPR screens.
-- Terrain detail on zoom: `DetailTiles` streams GIBS tiles (levels 4–7, down to ~490 m/px) for the area in view into a screen-shaped canvas, blended into the day map with a feathered edge; the normal map fades out where detail shows. Clouds default off so the terrain reads.
+- Terrain detail on zoom: `DetailTiles` streams GIBS tiles (levels 4–7, down to ~490 m/px) for the area in view and draws them on the GPU into a ping-pong render target (one 512² upload per tile, at most 6 a frame); on a move or level change the previous view is redrawn at its new place, so nothing flashes back to the base map. On/off and level hysteresis stop flicker at thresholds. The normal map fades out where detail shows. Clouds default off so the terrain reads.
+- Close-up clarity: M6+ pillars and embers fade out below about 1.75 Earth radii, shock rings dim, and point sprites stop growing past 1.6×. Wheel/pinch zoom moves a fixed share of the altitude (about 14% a notch) instead of a share of the distance to the centre.
 - Typography: Newsreader (optical-size serif) for titles, wordmark and headline magnitudes via `.display`; Schibsted Grotesk for interface text. No wide caps; sentence case throughout. Header is transparent over the globe with a soft top fall-off.
 - Custom shaders: terminator, ocean glint, city lights on the night side, limb fresnel, back-face atmosphere, drifting clouds, seeded starfield and dust.
 - Three lighting modes: Studio (key light), Night Earth, Real sun (subsolar point at the playhead).

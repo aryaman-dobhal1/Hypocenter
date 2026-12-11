@@ -20,15 +20,19 @@ export function Earth() {
   const set = useMemo(() => textureSet(), []);
   const [day, night, normal, spec, clouds] = useTexture([set.day, set.night, set.normal, set.spec, set.clouds]);
   const gl = useThree((s) => s.gl);
-  // Streamed close-up imagery; a smaller canvas on phones.
-  // Shaped like the screen (about 8 million pixels on desktops, 2.4 million on phones).
+  // Streamed close-up imagery, in a render target shaped like the screen and about 1.4 times its size
+  // each way (so it covers the view with room for the feathered edge), capped by the GPU's limits.
   const detail = useMemo(() => {
-    const big = Math.max(window.innerWidth, window.innerHeight) >= 1000;
-    const aspect = Math.min(2.2, Math.max(1 / 2.2, window.innerWidth / Math.max(1, window.innerHeight)));
-    const px = big ? 8e6 : 2.4e6;
-    const h = Math.round(Math.sqrt(px / aspect));
-    return new DetailTiles(Math.round(h * aspect), h);
-  }, []);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const sw = window.innerWidth * dpr;
+    const sh = window.innerHeight * dpr;
+    const aspect = Math.min(2.2, Math.max(1 / 2.2, sw / Math.max(1, sh)));
+    const cap = Math.max(sw, sh) >= 1400 ? 7e6 : 3e6;
+    const px = Math.min(cap, Math.max(2e6, sw * sh * 1.96));
+    const max = gl.capabilities.maxTextureSize;
+    const h = Math.min(max, Math.round(Math.sqrt(px / aspect)));
+    return new DetailTiles(Math.min(max, Math.round(h * aspect)), h, Math.min(8, gl.capabilities.getMaxAnisotropy()));
+  }, [gl]);
   useEffect(() => {
     detail.start();
     return () => detail.dispose();
@@ -104,7 +108,8 @@ export function Earth() {
 
   useFrame((state, dt) => {
     const cam = state.camera as THREE.PerspectiveCamera;
-    detail.update(cam, Math.max(state.size.width, state.size.height) * state.viewport.dpr, dt, Math.min(16, gl.capabilities.getMaxAnisotropy()));
+    detail.update(gl, cam, Math.max(state.size.width, state.size.height) * state.viewport.dpr, dt);
+    earthMat.uniforms.uDetail.value = detail.texture;
     earthMat.uniforms.uDetailMix.value = useStore.getState().section ? 0 : detail.mix;
     const e = cinematic.exposure;
     earthMat.uniforms.uExposure.value = e;

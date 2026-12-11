@@ -21,6 +21,8 @@ export const dataUniforms = {
   uMode: { value: 0 },
   uPalette: { value: 0 },
   uScale: { value: 1 },
+  /** 1 from orbit, 0 near the ground: tall columns and wide rings fade out as the camera descends. */
+  uFar: { value: 1 },
   uReveal: { value: 1 },
   uSection: { value: new THREE.Vector4(0, 0, 1, 0.03) },
   uSectionMix: { value: 0 },
@@ -67,9 +69,12 @@ export function DataUniformDriver() {
     // Reduced motion freezes the looping effects (great-event pulses, embers) where they stand.
     if (!reducedMotion()) u.uTime.value = state.clock.elapsedTime;
 
-    // Point size follows zoom: larger when the camera is closer.
+    // Point size follows zoom: larger as the camera closes in, but capped, since close up the points
+    // already spread apart on screen and bigger sprites only bury the terrain.
     const dist = camera.position.length();
-    u.uScale.value = Math.min(2.6, Math.max(0.55, 2.4 / Math.max(dist - 0.55, 0.3))) * dpr * Math.min(1.25, Math.max(0.8, size.height / 900));
+    u.uScale.value = Math.min(1.6, Math.max(0.55, 2.4 / Math.max(dist - 0.55, 0.3))) * dpr * Math.min(1.25, Math.max(0.8, size.height / 900));
+    const far = Math.min(1, Math.max(0, (dist - 1.12) / (1.75 - 1.12)));
+    u.uFar.value = far * far * (3 - 2 * far);
 
     // Cross-section.
     const target = s.section ? 1 : 0;

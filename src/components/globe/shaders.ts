@@ -45,8 +45,10 @@ vec3 dayColour() {
   if (d.x > 1.0 || d.y < 0.0 || d.y > 1.0) return base;
   vec2 edge = min(d, 1.0 - d);
   float feather = smoothstep(0.0, 0.06, min(edge.x, edge.y));
+  // The detail target stores sRGB bytes as they came from the tiles: decode to linear like uDay.
   vec4 detail = texture2D(uDetail, d);
-  return mix(base, detail.rgb, detail.a * feather * uDetailMix);
+  vec3 lin = mix(detail.rgb / 12.92, pow((detail.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, detail.rgb));
+  return mix(base, lin, detail.a * feather * uDetailMix);
 }
 
 void main() {
@@ -335,6 +337,7 @@ uniform float uPalette;
 uniform float uReveal;
 uniform vec4 uFocus;
 uniform float uTime;
+uniform float uFar;
 varying vec3 vColor;
 varying float vAlpha;
 varying float vH;
@@ -362,7 +365,9 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vColor = eventColor(uMode, uPalette, aMag, aDepth, 0.0);
   float shimmer = aMag >= 7.0 ? 0.12 * sin(uTime * 2.0 + aDay) : 0.0;
-  vAlpha = (0.85 + shimmer + fresh * 0.4) * uReveal;
+  // Columns hundreds of kilometres tall read from orbit; near the ground they would fill the screen.
+  vAlpha = (0.85 + shimmer + fresh * 0.4) * uReveal * uFar;
+  if (uFar < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const pillarFragment = /* glsl */ `
@@ -388,7 +393,9 @@ uniform float uRingMin;
 uniform vec4 uFocus;
 uniform float uTime;
 uniform vec4 uMag;
+uniform float uFar;
 varying vec2 vLocal;
+varying float vFar;
 varying float vT;
 varying float vMag;
 varying float vLoop;
@@ -404,6 +411,7 @@ void main() {
   vT = shock ? age / uRingDays : fract(uTime / 4.5 + seed);
   vLoop = loop ? 1.0 : 0.0;
   vMag = aMag;
+  vFar = mix(0.12, 1.0, uFar);
   float maxR = 0.03 + 0.03 * (aMag - 6.0);
   vec3 up = aDir;
   vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-5, 0.0, 0.0));
@@ -418,11 +426,12 @@ varying vec2 vLocal;
 varying float vT;
 varying float vMag;
 varying float vLoop;
+varying float vFar;
 void main() {
   float d = length(vLocal);
   float r = sqrt(vT);
   float band = smoothstep(0.06, 0.0, abs(d - r)) + 0.5 * smoothstep(0.04, 0.0, abs(d - r * 0.62));
   float a = band * (1.0 - vT) * (1.0 - vT) * mix(1.0, 0.32, vLoop);
   vec3 c = vMag >= 7.0 ? vec3(1.0, 0.25, 0.32) : vec3(1.0, 0.45, 0.22);
-  gl_FragColor = vec4(c, a);
+  gl_FragColor = vec4(c, a * vFar);
 }`;

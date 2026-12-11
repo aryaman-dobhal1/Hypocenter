@@ -81,7 +81,10 @@ export function Rings({ rings, period, strength }: { rings: Ring[]; period: numb
       }),
     [period, strength],
   );
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    // Rings are sized in kilometres; near the ground they would sweep the whole screen, so they dim.
+    const far = Math.min(1, Math.max(0, (camera.position.length() - 1.12) / 0.6));
+    mat.uniforms.uStrength.value = strength * (0.2 + 0.8 * far);
     // With reduced motion the rings hold still, part-way out.
     mat.uniforms.uNow.value = reducedMotion() ? 0.35 * period : performance.now() / 1000;
   });
